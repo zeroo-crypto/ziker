@@ -3,16 +3,15 @@ ZEROo Local Document Agent — Direct Document Toolbox Endpoints
 Provides direct iLovePDF-style operations running 100% locally.
 """
 
-import shutil
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from backend.app.core.config import settings
 from backend.app.core.exceptions import ToolExecutionError, VerificationError
-from backend.app.core.temp_manager import TempFileManager
+from backend.app.core.file_types import IMAGES, OFFICE, PDF
+from backend.app.core.uploads import UploadWorkspace
 from backend.app.engine.ocr.ocr_engine import ocr_engine
 from backend.app.engine.office.office_converter import office_converter
 from backend.app.engine.pdf.pymupdf_engine import pdf_engine
@@ -27,17 +26,11 @@ async def merge_files(files: List[UploadFile] = File(...)):
     if len(files) < 2:
         raise HTTPException(status_code=400, detail="At least 2 PDF files are required.")
 
-    mgr = TempFileManager()
-    saved_paths: List[Path] = []
+    work = UploadWorkspace()
     try:
-        for f in files:
-            p = mgr.temp_dir / f.filename
-            with open(p, "wb") as dst:
-                shutil.copyfileobj(f.file, dst)
-            saved_paths.append(p)
-
-        out_path = mgr.temp_dir / "merged_output.pdf"
-        res = pdf_engine.merge_pdfs(saved_paths, out_path)
+        sources = [work.save(f, PDF).path for f in files]
+        out_path = work.output(".pdf")
+        res = pdf_engine.merge_pdfs(sources, out_path)
 
         if not res.success:
             raise HTTPException(status_code=500, detail="Merge operation failed.")
@@ -46,72 +39,68 @@ async def merge_files(files: List[UploadFile] = File(...)):
             str(out_path),
             media_type="application/pdf",
             filename="merged_output.pdf",
-            background=BackgroundTask(mgr.cleanup)
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/compress")
 async def compress_file(file: UploadFile = File(...), quality: str = Form("medium")):
     """
     Compresses PDF using stream optimization and returns compressed PDF.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
-        out_path = mgr.temp_dir / f"compressed_{file.filename}"
-        res = pdf_engine.compress_pdf(src, out_path, quality=quality)
+        out_path = work.output(".pdf")
+        res = pdf_engine.compress_pdf(src.path, out_path, quality=quality)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"compressed_{file.filename}",
+            filename=f"compressed_{src.name}",
             headers={
                 "X-Bytes-Saved": str(res.metrics.get("bytes_saved", 0)),
                 "X-Compression-Ratio": str(res.metrics.get("compression_ratio", 1.0))
             },
-            background=BackgroundTask(mgr.cleanup)
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/rotate")
 async def rotate_file(file: UploadFile = File(...), degrees: int = Form(90)):
     """
     Rotates all pages of PDF by 90, 180, or 270 degrees.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
-        out_path = mgr.temp_dir / f"rotated_{file.filename}"
-        pdf_engine.rotate_pages(src, out_path, degrees=degrees)
+        out_path = work.output(".pdf")
+        pdf_engine.rotate_pages(src.path, out_path, degrees=degrees)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"rotated_{file.filename}",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"rotated_{src.name}",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/watermark")
 async def watermark_file(
@@ -123,48 +112,44 @@ async def watermark_file(
     """
     Adds diagonal text watermark to PDF.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
-        out_path = mgr.temp_dir / f"watermarked_{file.filename}"
-        pdf_engine.add_watermark(src, out_path, text=text, opacity=opacity, font_size=font_size)
+        out_path = work.output(".pdf")
+        pdf_engine.add_watermark(src.path, out_path, text=text, opacity=opacity, font_size=font_size)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"watermarked_{file.filename}",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"watermarked_{src.name}",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/extract-text")
 async def extract_text_file(file: UploadFile = File(...)):
     """
     Extracts text layer from PDF.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
-        res = pdf_engine.extract_text(src)
-        mgr.cleanup()
+        res = pdf_engine.extract_text(src.path)
+        work.cleanup()
         return res.data
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/images-to-pdf")
 async def images_to_pdf_endpoint(files: List[UploadFile] = File(...)):
@@ -174,30 +159,24 @@ async def images_to_pdf_endpoint(files: List[UploadFile] = File(...)):
     if not files:
         raise HTTPException(status_code=400, detail="At least one image is required.")
 
-    mgr = TempFileManager()
-    saved_images: List[Path] = []
+    work = UploadWorkspace()
     try:
-        for f in files:
-            p = mgr.temp_dir / f.filename
-            with open(p, "wb") as dst:
-                shutil.copyfileobj(f.file, dst)
-            saved_images.append(p)
-
-        out_pdf = mgr.temp_dir / "images_combined.pdf"
-        pdf_engine.images_to_pdf(saved_images, out_pdf)
+        sources = [work.save(f, IMAGES).path for f in files]
+        out_pdf = work.output(".pdf")
+        pdf_engine.images_to_pdf(sources, out_pdf)
 
         return FileResponse(
             str(out_pdf),
             media_type="application/pdf",
             filename="images_combined.pdf",
-            background=BackgroundTask(mgr.cleanup)
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/inspect")
 async def inspect_pdf_endpoint(file: UploadFile = File(...)):
@@ -206,13 +185,11 @@ async def inspect_pdf_endpoint(file: UploadFile = File(...)):
     """
     import base64
     import pymupdf
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
-        doc = pymupdf.open(str(src))
+        doc = pymupdf.open(str(src.path))
         page_count = len(doc)
         meta = doc.metadata or {}
         is_encrypted = doc.is_encrypted
@@ -233,11 +210,11 @@ async def inspect_pdf_endpoint(file: UploadFile = File(...)):
             thumb_b64 = f"data:image/png;base64,{base64.b64encode(thumb_bytes).decode('utf-8')}"
 
         doc.close()
-        mgr.cleanup()
+        work.cleanup()
 
         return {
-            "filename": file.filename,
-            "size_bytes": src.stat().st_size if src.exists() else 0,
+            "filename": src.name,
+            "size_bytes": src.path.stat().st_size if src.path.exists() else 0,
             "page_count": page_count,
             "is_encrypted": is_encrypted,
             "has_text_layer": has_text,
@@ -246,11 +223,11 @@ async def inspect_pdf_endpoint(file: UploadFile = File(...)):
             "thumbnail": thumb_b64
         }
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/split")
 async def split_pdf_endpoint(
@@ -262,11 +239,9 @@ async def split_pdf_endpoint(
     ranges format: '1-2, 3-4' or empty for single pages.
     """
     import zipfile
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
         parsed_ranges = None
         if ranges and ranges.strip():
@@ -280,28 +255,28 @@ async def split_pdf_endpoint(
                     p = int(part.strip())
                     parsed_ranges.append((p, p))
 
-        split_dir = mgr.temp_dir / "split_parts"
-        res = pdf_engine.split_pdf(src, split_dir, ranges=parsed_ranges)
+        split_dir = work.output()
+        res = pdf_engine.split_pdf(src.path, split_dir, ranges=parsed_ranges)
 
         # Create zip archive of parts
-        zip_path = mgr.temp_dir / f"split_{file.filename.replace('.pdf', '')}.zip"
+        zip_path = work.output(".zip")
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             for p_str in res.output_paths:
                 p = Path(p_str)
-                zf.write(p, arcname=p.name)
+                zf.write(p, arcname=src.part_name(p))
 
         return FileResponse(
             str(zip_path),
             media_type="application/zip",
-            filename=zip_path.name,
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"split_{src.stem}.zip",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/reorder")
 async def reorder_pdf_endpoint(
@@ -311,28 +286,26 @@ async def reorder_pdf_endpoint(
     """
     Reorders pages of PDF. new_order is comma-separated 1-indexed pages (e.g. '3, 1, 2').
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
         order_list = [int(p.strip()) for p in new_order.split(",") if p.strip()]
-        out_path = mgr.temp_dir / f"reordered_{file.filename}"
-        pdf_engine.reorder_pages(src, out_path, new_order=order_list)
+        out_path = work.output(".pdf")
+        pdf_engine.reorder_pages(src.path, out_path, new_order=order_list)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"reordered_{file.filename}",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"reordered_{src.name}",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/delete-pages")
 async def delete_pages_endpoint(
@@ -342,28 +315,26 @@ async def delete_pages_endpoint(
     """
     Deletes pages from PDF. pages is comma-separated 1-indexed (e.g. '2, 4').
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
         del_list = [int(p.strip()) for p in pages.split(",") if p.strip()]
-        out_path = mgr.temp_dir / f"modified_{file.filename}"
-        pdf_engine.delete_pages(src, out_path, pages_to_delete=del_list)
+        out_path = work.output(".pdf")
+        pdf_engine.delete_pages(src.path, out_path, pages_to_delete=del_list)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"modified_{file.filename}",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"modified_{src.name}",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/extract-pages")
 async def extract_pages_endpoint(
@@ -373,28 +344,26 @@ async def extract_pages_endpoint(
     """
     Extracts pages from PDF into a new PDF.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
         ext_list = [int(p.strip()) for p in pages.split(",") if p.strip()]
-        out_path = mgr.temp_dir / f"extracted_{file.filename}"
-        pdf_engine.extract_pages(src, out_path, pages_to_extract=ext_list)
+        out_path = work.output(".pdf")
+        pdf_engine.extract_pages(src.path, out_path, pages_to_extract=ext_list)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"extracted_{file.filename}",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"extracted_{src.name}",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/page-numbers")
 async def page_numbers_endpoint(
@@ -404,27 +373,25 @@ async def page_numbers_endpoint(
     """
     Adds page numbers to PDF.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
-        out_path = mgr.temp_dir / f"numbered_{file.filename}"
-        pdf_engine.add_page_numbers(src, out_path, format_str=format_str)
+        out_path = work.output(".pdf")
+        pdf_engine.add_page_numbers(src.path, out_path, format_str=format_str)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"numbered_{file.filename}",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"numbered_{src.name}",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/metadata")
 async def metadata_endpoint(
@@ -437,11 +404,9 @@ async def metadata_endpoint(
     """
     Updates PDF document metadata.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF)
 
         meta: Dict[str, str] = {}
         if title is not None: meta["title"] = title
@@ -449,21 +414,21 @@ async def metadata_endpoint(
         if subject is not None: meta["subject"] = subject
         if keywords is not None: meta["keywords"] = keywords
 
-        out_path = mgr.temp_dir / f"updated_{file.filename}"
-        pdf_engine.manage_metadata(src, out_path, metadata=meta)
+        out_path = work.output(".pdf")
+        pdf_engine.manage_metadata(src.path, out_path, metadata=meta)
 
         return FileResponse(
             str(out_path),
             media_type="application/pdf",
-            filename=f"updated_{file.filename}",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"updated_{src.name}",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/pdf-to-images")
 async def pdf_to_images_endpoint(
@@ -475,33 +440,33 @@ async def pdf_to_images_endpoint(
     Renders PDF pages into images and returns them as a ZIP archive.
     """
     import zipfile
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        if fmt.lower() not in ("png", "jpg", "jpeg"):
+            raise ValueError("Format gambar harus png atau jpg.")
+        src = work.save(file, PDF)
 
-        out_dir = mgr.temp_dir / "images"
-        res = pdf_engine.pdf_to_images(src, out_dir, dpi=dpi, fmt=fmt)
+        out_dir = work.output()
+        res = pdf_engine.pdf_to_images(src.path, out_dir, dpi=dpi, fmt=fmt)
 
-        zip_path = mgr.temp_dir / f"{file.filename.replace('.pdf', '')}_images.zip"
+        zip_path = work.output(".zip")
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             for img_p in res.output_paths:
                 p = Path(img_p)
-                zf.write(p, arcname=p.name)
+                zf.write(p, arcname=src.part_name(p))
 
         return FileResponse(
             str(zip_path),
             media_type="application/zip",
-            filename=zip_path.name,
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"{src.stem}_images.zip",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/ocr")
 async def ocr_endpoint(
@@ -511,51 +476,46 @@ async def ocr_endpoint(
     """
     Runs OCR on uploaded scanned PDF or image, outputting a searchable PDF.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, PDF | IMAGES)
 
-        out_pdf = mgr.temp_dir / f"searchable_{file.filename.replace('.png', '.pdf').replace('.jpg', '.pdf')}"
-        res = ocr_engine.make_searchable_pdf(src, out_pdf, language=language)
+        out_pdf = work.output(".pdf")
+        ocr_engine.make_searchable_pdf(src.path, out_pdf, language=language)
 
         return FileResponse(
             str(out_pdf),
             media_type="application/pdf",
-            filename=f"searchable_{Path(file.filename).stem}.pdf",
-            background=BackgroundTask(mgr.cleanup)
+            filename=f"searchable_{src.stem}.pdf",
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 
 @router.post("/convert-office")
 async def convert_office_endpoint(file: UploadFile = File(...)):
     """
     Converts DOCX to PDF or extracts text if converter is not installed.
     """
-    mgr = TempFileManager()
+    work = UploadWorkspace()
     try:
-        src = mgr.temp_dir / file.filename
-        with open(src, "wb") as dst:
-            shutil.copyfileobj(file.file, dst)
+        src = work.save(file, OFFICE)
 
-        out_dir = mgr.temp_dir / "converted"
-        res = office_converter.convert_to_pdf(src, out_dir)
+        res = office_converter.convert_to_pdf(src.path, work.output())
         return FileResponse(
             res.output_path,
             media_type="application/pdf",
             filename=f"{src.stem}.pdf",
-            background=BackgroundTask(mgr.cleanup)
+            background=BackgroundTask(work.cleanup)
         )
     except (ToolExecutionError, VerificationError, ValueError) as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=400, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=400, detail=work.explain(e))
     except Exception as e:
-        mgr.cleanup()
-        raise HTTPException(status_code=500, detail=str(e))
+        work.cleanup()
+        raise HTTPException(status_code=500, detail=work.explain(e))
 

@@ -257,6 +257,15 @@ function confirmAndDownloadBlob(blob, defaultFilename) {
 }
 
 // --- Error Message Parser ---
+// Token sesi ditulis server ke halaman ini. Tanpa token, setiap /api/* membalas 401.
+const SESSION_TOKEN = document.querySelector('meta[name="zeroo-token"]')?.content || "";
+
+function apiFetch(url, options = {}) {
+  const headers = new Headers(options.headers);
+  headers.set("X-ZEROO-Token", SESSION_TOKEN);
+  return fetch(url, { ...options, headers });
+}
+
 async function extractErrorMessage(res) {
   try {
     const data = await res.json();
@@ -403,7 +412,7 @@ async function inspectAndPreview(file) {
   formData.append("file", file);
 
   try {
-    const res = await fetch("/api/toolbox/inspect", { method: "POST", body: formData });
+    const res = await apiFetch("/api/toolbox/inspect", { method: "POST", body: formData });
     if (!res.ok) throw new Error("Inspect API failed");
     const data = await res.json();
 
@@ -507,7 +516,7 @@ function initToolbox() {
     const formData = new FormData();
     mergeFiles.forEach(f => formData.append("files", f));
     try {
-      const res = await fetch("/api/toolbox/merge", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/merge", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -550,7 +559,7 @@ function initToolbox() {
     formData.append("file", splitFile);
     if (ranges) formData.append("ranges", ranges);
     try {
-      const res = await fetch("/api/toolbox/split", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/split", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -588,7 +597,7 @@ function initToolbox() {
     formData.append("file", compressFile);
     formData.append("quality", quality);
     try {
-      const res = await fetch("/api/toolbox/compress", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/compress", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       const bytesSaved = res.headers.get("X-Bytes-Saved");
@@ -638,7 +647,7 @@ function initToolbox() {
     formData.append("file", rotateFile);
     formData.append("degrees", selectedAngle);
     try {
-      const res = await fetch("/api/toolbox/rotate", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/rotate", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -687,7 +696,7 @@ function initToolbox() {
     formData.append("file", reorderFile);
     formData.append("new_order", seq);
     try {
-      const res = await fetch("/api/toolbox/reorder", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/reorder", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -730,7 +739,7 @@ function initToolbox() {
     formData.append("file", deleteFile);
     formData.append("pages", pages);
     try {
-      const res = await fetch("/api/toolbox/delete-pages", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/delete-pages", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -773,7 +782,7 @@ function initToolbox() {
     formData.append("file", extractPagesFile);
     formData.append("pages", pages);
     try {
-      const res = await fetch("/api/toolbox/extract-pages", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/extract-pages", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -817,7 +826,7 @@ function initToolbox() {
     formData.append("text", text);
     formData.append("opacity", opacity);
     try {
-      const res = await fetch("/api/toolbox/watermark", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/watermark", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -862,7 +871,7 @@ function initToolbox() {
     formData.append("file", pageNumsFile);
     formData.append("format_str", fmt);
     try {
-      const res = await fetch("/api/toolbox/page-numbers", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/page-numbers", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -902,7 +911,7 @@ function initToolbox() {
     formData.append("subject", document.getElementById("meta-subject")?.value.trim() || "");
     formData.append("keywords", document.getElementById("meta-keywords")?.value.trim() || "");
     try {
-      const res = await fetch("/api/toolbox/metadata", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/metadata", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -940,7 +949,7 @@ function initToolbox() {
     formData.append("file", pdf2ImgFile);
     formData.append("dpi", dpi);
     try {
-      const res = await fetch("/api/toolbox/pdf-to-images", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/pdf-to-images", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -987,7 +996,7 @@ function initToolbox() {
     const formData = new FormData();
     imgFiles.forEach(f => formData.append("files", f));
     try {
-      const res = await fetch("/api/toolbox/images-to-pdf", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/images-to-pdf", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -1022,7 +1031,7 @@ function initToolbox() {
     const formData = new FormData();
     formData.append("file", textFile);
     try {
-      const res = await fetch("/api/toolbox/extract-text", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/extract-text", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const data = await res.json();
       textOutput.value = data.text || "(Tidak ada lapisan teks terbaca pada dokumen ini)";
@@ -1066,7 +1075,7 @@ function initToolbox() {
     formData.append("file", ocrFile);
     formData.append("language", lang);
     try {
-      const res = await fetch("/api/toolbox/ocr", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/ocr", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -1102,7 +1111,7 @@ function initToolbox() {
     const formData = new FormData();
     formData.append("file", officeFile);
     try {
-      const res = await fetch("/api/toolbox/convert-office", { method: "POST", body: formData });
+      const res = await apiFetch("/api/toolbox/convert-office", { method: "POST", body: formData });
       if (!res.ok) throw new Error(await extractErrorMessage(res));
       const blob = await res.blob();
       await confirmAndDownloadBlob(blob, targetName);
@@ -1149,7 +1158,7 @@ function initAgent() {
     btnPlan.textContent = "Menganalisis Rencana...";
 
     try {
-      const res = await fetch("/api/agent/plan", {
+      const res = await apiFetch("/api/agent/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: currentPrompt, source_dir: workingDir })
@@ -1202,7 +1211,7 @@ function initAgent() {
     }
 
     try {
-      const res = await fetch("/api/agent/execute", {
+      const res = await apiFetch("/api/agent/execute", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1216,31 +1225,36 @@ function initAgent() {
 
       stepCards.forEach(c => c.classList.remove("active-running"));
 
-      if (report.status === "COMPLETED") {
+      if (report.status === "COMPLETED" || report.status === "PARTIAL") {
+        const partial = report.status === "PARTIAL";
+        const outputs = report.final_outputs || (report.final_output ? [report.final_output] : []);
         stepCards.forEach(c => {
           c.classList.add("completed");
           const s = c.querySelector(".step-status");
           if (s) s.textContent = "Selesai";
         });
 
-        resultCard.className = "execution-result-card";
+        resultCard.className = `execution-result-card ${partial ? "partial-card" : ""}`;
         let resultHtml = `
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="color:var(--ok); display:inline-flex; align-items:center; gap:6px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              Selesai dan terverifikasi
+            <strong style="color:var(${partial ? "--warn" : "--ok"}); display:inline-flex; align-items:center; gap:6px;">
+              ${partial ? "" : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`}
+              ${partial ? "Selesai sebagian" : "Selesai dan terverifikasi"}
             </strong>
-            <span class="badge badge-success">Lolos</span>
+            <span class="badge ${partial ? "badge-neutral" : "badge-success"}">${partial ? "Perlu diperiksa" : "Lolos"}</span>
           </div>
           <p style="margin-top:8px;">
-            Berkas hasil: <code>${escapeHtml(report.final_output || "Operasi selesai di direktori kerja")}</code>
+            ${outputs.length > 1
+              ? `${outputs.length} berkas hasil di folder: <code>${escapeHtml(report.final_output.replace(/[/\\][^/\\]*$/, ""))}</code>`
+              : `Berkas hasil: <code>${escapeHtml(report.final_output || "Operasi selesai di direktori kerja")}</code>`}
           </p>
+          ${renderFileReport(report)}
           <p style="margin-top:4px; font-size:12px; color:var(--text-muted);">
             Selesai dalam ${(report.duration_ms || 0).toFixed(1)} ms di perangkat ini
           </p>
         `;
 
-        if (report.final_output) {
+        if (outputs.length === 1) {
           resultHtml += `
             <div class="agent-output-bar">
               <button type="button" id="btn-agent-download-file" class="btn btn-primary btn-sm">
@@ -1275,7 +1289,7 @@ function initAgent() {
             try {
               btnAgentDownload.disabled = true;
               btnAgentDownload.textContent = "Mengambil Berkas...";
-              const fileRes = await fetch(`/api/system/download-file?path=${encodeURIComponent(report.final_output)}`);
+              const fileRes = await apiFetch(`/api/system/download-file?path=${encodeURIComponent(report.final_output)}`);
               if (!fileRes.ok) throw new Error(await extractErrorMessage(fileRes));
               const blob = await fileRes.blob();
               const defaultName = report.final_output.split(/[/\\]/).pop() || "hasil_dokumen.pdf";
@@ -1308,7 +1322,11 @@ function initAgent() {
           });
         }
 
-        showToast("Alur kerja agen berhasil diselesaikan!", "success", "Alur kerja selesai");
+        if (partial) {
+          showToast(`${report.files_failed} dari ${report.files_total} berkas gagal. Periksa laporannya.`, "warning", "Selesai sebagian");
+        } else {
+          showToast("Alur kerja agen berhasil diselesaikan!", "success", "Alur kerja selesai");
+        }
       } else {
         resultCard.className = "execution-result-card error-card";
         resultCard.innerHTML = `
@@ -1322,6 +1340,7 @@ function initAgent() {
           <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px;">
             Tindakan Disarankan: <code>${escapeHtml(report.error_report?.recommended_action || "ABORT_STEP")}</code> &bull; Kategori: ${escapeHtml(report.error_report?.category || "ERROR")}
           </p>
+          ${renderFileReport(report)}
         `;
         resultCard.classList.remove("hidden");
 
@@ -1341,8 +1360,29 @@ function initAgent() {
   }
 }
 
+// Laporan per berkas. Untuk satu berkas yang berhasil, baris berkas hasil sudah cukup.
+function renderFileReport(report) {
+  const files = report.file_results || [];
+  if (files.length < 2 && !report.files_failed) return "";
+  const rows = files.map(f => `
+    <li>${f.success ? "Berhasil" : "Gagal"}: <code>${escapeHtml(f.name)}</code>${f.success ? "" : ` &mdash; ${escapeHtml(f.error)}`}</li>`).join("");
+  return `
+    <p style="margin-top:8px;"><strong>${report.files_succeeded} berhasil, ${report.files_failed} gagal</strong> dari ${report.files_total} berkas</p>
+    <ul style="margin-top:4px; padding-left:18px; font-size:12px; max-height:160px; overflow-y:auto;">${rows}</ul>`;
+}
+
+function fileNames(paths, limit = 5) {
+  const names = paths.slice(0, limit).map(p => p.split(/[/\\]/).pop()).join(", ");
+  return paths.length > limit ? `${names}, dan ${paths.length - limit} lainnya` : names;
+}
+
 function renderPlan(plan, summaryEl, stepsEl, btnExecute) {
   summaryEl.textContent = plan.summary;
+  if (plan.files) {
+    summaryEl.textContent += plan.files.length
+      ? ` — ${plan.files.length} berkas: ${fileNames(plan.files)}`
+      : " — tidak ada berkas yang cocok di folder ini";
+  }
   stepsEl.innerHTML = "";
 
   if (!plan.steps || plan.steps.length === 0) {
@@ -1374,7 +1414,8 @@ function showConfirmationModal(plan, onConfirm) {
   const btnProceed = document.getElementById("btn-modal-proceed");
 
   if (modalDesc) {
-    modalDesc.textContent = `Alur kerja ini memerlukan otorisasi karena berisi tindakan permanen: "${plan.summary}". Apakah Anda yakin ingin melanjutkan?`;
+    const affected = plan.files ? ` Berkas yang terkena (${plan.files.length}): ${fileNames(plan.files, 10)}.` : "";
+    modalDesc.textContent = `Alur kerja ini memerlukan otorisasi karena berisi tindakan permanen: "${plan.summary}".${affected} Apakah Anda yakin ingin melanjutkan?`;
   }
 
   modal.classList.remove("hidden");
@@ -1397,7 +1438,7 @@ async function loadAuditLog() {
   if (!tbody) return;
 
   try {
-    const res = await fetch("/api/system/history?limit=50");
+    const res = await apiFetch("/api/system/history?limit=50");
     if (!res.ok) throw new Error("Gagal mengambil riwayat audit.");
     const data = await res.json();
     const records = data.records || [];
@@ -1429,7 +1470,7 @@ function initSystemHealth() {
 
 async function loadSystemHealth() {
   try {
-    const res = await fetch("/api/system/health");
+    const res = await apiFetch("/api/system/health");
     if (!res.ok) throw new Error("Gagal memuat status sistem.");
     const data = await res.json();
 

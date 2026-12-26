@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
+from backend.app.core.file_types import IMAGES, OFFICE
+
 class ParsedIntent(BaseModel):
     intent_type: str = Field(..., description="Primary action category: MERGE, COMPRESS, SPLIT, ROTATE, WATERMARK, CONVERT, EXTRACT_TEXT, PIPELINE")
     source_dir: Optional[str] = None
@@ -166,6 +168,20 @@ class IntentParser:
         actions = [act for _, act in matched_actions_with_pos]
 
         intent.pipeline_operations = actions
+
+        # 9. The first action decides which files match, e.g. Word files for "ubah dokumen docx ke PDF"
+        first_action = actions[0] if actions else None
+        if first_action == "convert":
+            intent.file_extensions = sorted(OFFICE)
+        elif first_action == "images_to_pdf":
+            intent.file_extensions = sorted(IMAGES)
+
+        # A new name ("ganti nama a.pdf menjadi b.pdf") is not a file to process
+        if first_action in ("rename_file", "move_file", "copy_file", "convert"):
+            intent.target_files = [
+                f for f in intent.target_files
+                if not re.search(r"\b(?:menjadi|jadi|as|ke|to)\s+['\"]?" + re.escape(f), p, re.IGNORECASE)
+            ]
 
         if len(actions) > 1:
             intent.intent_type = "PIPELINE"

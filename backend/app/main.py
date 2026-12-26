@@ -3,7 +3,6 @@ ZEROo Local Document Agent — FastAPI Main Application
 """
 
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.app.api.routes_agent import router as agent_router
@@ -17,6 +16,7 @@ from backend.app.core.exceptions import (
     ToolExecutionError,
     VerificationError,
 )
+from backend.app.core.session_guard import SessionGuard, page_with_token
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -24,23 +24,8 @@ app = FastAPI(
     description="Privacy-first local document toolbox and AI agent orchestrator."
 )
 
-# Strict CORS: Only local loopback connections
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8765",
-        "http://127.0.0.1:8765",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173"
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# No CORS headers on purpose: only the page of this server may read its responses.
+app.add_middleware(SessionGuard)
 
 # Exception handlers
 @app.exception_handler(PathSecurityViolation)
@@ -66,7 +51,7 @@ async def privacy_violation_handler(request: Request, exc: PrivacyViolationError
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 static_dir = Path(__file__).parent / "static"
 if static_dir.exists():
@@ -86,8 +71,8 @@ def favicon():
 def root():
     index_file = static_dir / "index.html"
     if index_file.exists():
-        return FileResponse(
-            str(index_file),
+        return HTMLResponse(
+            page_with_token(index_file.read_text(encoding="utf-8")),
             headers={
                 "Cache-Control": "no-cache, no-store, must-revalidate",
                 "Pragma": "no-cache",

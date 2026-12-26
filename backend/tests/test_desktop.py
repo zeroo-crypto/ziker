@@ -9,13 +9,14 @@ import uuid
 
 import pymupdf
 import pytest
-from fastapi.testclient import TestClient
 
 if sys.platform != "win32":
     pytest.skip("Aplikasi desktop hanya untuk Windows", allow_module_level=True)
 pytest.importorskip("webview")
 
+from backend.app.core.session_guard import SESSION_TOKEN
 from backend.app.main import app
+from backend.tests.clients import page_client
 from desktop import main as desktop_main
 from desktop import paths
 from desktop.bridge import Bridge
@@ -90,7 +91,7 @@ def test_only_the_first_instance_is_first():
 
 
 def test_app_request_holds_the_file_and_returns_json(results):
-    response = compress(TestClient(HoldResults(app, results)), {"X-ZEROO-App": "1"})
+    response = compress(page_client(HoldResults(app, results)), {"X-ZEROO-App": "1"})
     body = response.json()
     held = results.get(body["result_id"])
     assert body["filename"].endswith(".pdf")
@@ -100,13 +101,13 @@ def test_app_request_holds_the_file_and_returns_json(results):
 
 
 def test_web_request_still_returns_the_file(results):
-    response = compress(TestClient(HoldResults(app, results)), {})
+    response = compress(page_client(HoldResults(app, results)), {})
     assert response.headers["content-type"] == "application/pdf"
     assert response.content.startswith(b"%PDF")
 
 
 def test_app_request_passes_errors_and_other_json_through(results):
-    client = TestClient(HoldResults(app, results))
+    client = page_client(HoldResults(app, results))
     failed = client.post(
         "/api/toolbox/compress",
         files={"file": ("uji.pdf", b"bukan pdf", "application/pdf")},
@@ -156,7 +157,8 @@ def test_local_server_uses_a_free_port_on_this_device_only():
     server.start()
     try:
         assert server.url.startswith("http://127.0.0.1:") and server.port != 8765
-        with urllib.request.urlopen(f"{server.url}/api/system/health", timeout=10) as response:
+        request = urllib.request.Request(f"{server.url}/api/system/health", headers={"X-ZEROO-Token": SESSION_TOKEN})
+        with urllib.request.urlopen(request, timeout=10) as response:
             assert json.load(response)
     finally:
         server.stop()

@@ -92,8 +92,9 @@ def main():
     # Check if server is already running on port 8765
     if is_port_in_use(host, port):
         try:
-            req = urllib.request.urlopen(f"http://{host}:{port}/api/system/health", timeout=1.5)
-            if req.status == 200:
+            # The page answers without the session token that /api/* needs.
+            page = urllib.request.urlopen(f"http://{host}:{port}/", timeout=1.5).read().decode("utf-8", "replace")
+            if "ZEROo — Local Document Agent" in page:
                 console.print(Panel.fit(
                     "[bold green]ZEROo Local Document Agent sudah aktif berjalan![/bold green]\n\n"
                     f"• Alamat UI: [bold yellow]{url}[/bold yellow]\n"

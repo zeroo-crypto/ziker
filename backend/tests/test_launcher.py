@@ -2,8 +2,10 @@
 Unit tests for the `pdf ...` launcher commands handled by run.py
 """
 
+import io
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import run
@@ -57,6 +59,27 @@ def test_launcher_runs_tests(launched, words):
 ])
 def test_launcher_restarts_server(launched, words):
     assert launched(*words) == ["kill", "serve"]
+
+
+@pytest.mark.parametrize("page,expected", [
+    ("<title>ZEROo — Local Document Agent</title>", ["open"]),
+    ("<title>Program lain</title>", ["serve"]),
+])
+def test_launcher_recognizes_its_running_server_without_a_token(launched, monkeypatch, page, expected):
+    calls = launched("test")
+    calls.clear()
+
+    def fake_urlopen(url, timeout):
+        assert "/api/" not in url
+        return io.BytesIO(page.encode("utf-8"))
+
+    monkeypatch.setattr(run, "is_port_in_use", lambda host, port: True)
+    monkeypatch.setattr(run.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(run.webbrowser, "open", lambda url: calls.append("open"))
+    monkeypatch.setattr(run.threading, "Thread", lambda **options: SimpleNamespace(start=lambda: None))
+    monkeypatch.setattr(sys, "argv", ["run.py"])
+    run.main()
+    assert calls == expected
 
 
 @pytest.mark.parametrize("words", [(), ("agent",), ("agent", "agent"), ("agent", "agetn"), ("ui",)])

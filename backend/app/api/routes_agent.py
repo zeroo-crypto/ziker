@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from backend.app.agent.intent_parser import IntentParser
 from backend.app.agent.orchestrator import agent_orchestrator
-from backend.app.agent.planner import ExecutionPlan, ExecutionPlanner
+from backend.app.agent.planner import ExecutionPlan
 from backend.app.agent.tool_registry import tool_registry
 
 router = APIRouter(prefix="/api/agent", tags=["Agent"])
@@ -37,8 +37,7 @@ def generate_agent_plan(req: PlanRequest):
     Parses human instruction and generates a verifiable DAG execution plan.
     """
     try:
-        intent = IntentParser.parse(req.prompt)
-        plan = ExecutionPlanner.generate_plan(intent, source_dir_default=req.source_dir or ".")
+        intent, plan = agent_orchestrator.parse_and_plan(req.prompt, source_dir=req.source_dir or ".")
         return {
             "intent": intent.model_dump(),
             "plan": plan.model_dump()

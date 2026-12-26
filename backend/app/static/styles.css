@@ -249,6 +249,7 @@ html:not([data-shell="app"]) .mb-lights{display:none}
 .step-card.failed .step-badge{background:#e0352b}.step-card.failed .step-status{color:var(--err)}
 .step-card.active-running .step-badge{animation:pulse 1s infinite var(--ease)}
 .execution-result-card{margin-top:14px;padding:14px;border-radius:12px;background:var(--ok-bg);animation:rise .4s var(--ease)}
+.execution-result-card.partial-card{background:color-mix(in srgb,var(--warn) 13%,transparent)}
 .execution-result-card.error-card{background:color-mix(in srgb,var(--err) 13%,transparent)}
 .execution-result-card code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;user-select:text}
 .agent-output-bar{margin-top:12px}

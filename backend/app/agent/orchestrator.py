@@ -4,17 +4,47 @@ Coordinates intent parsing, plan generation, permission gating, step execution, 
 """
 
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from backend.app.agent.intent_parser import IntentParser, ParsedIntent
-from backend.app.agent.planner import ExecutionPlan, ExecutionPlanner, PlanStep
-from backend.app.agent.recovery import ErrorClassifier
+from backend.app.agent.planner import EACH_FILE, SCAN_RESULTS, ExecutionPlan, ExecutionPlanner, PlanStep
+from backend.app.agent.recovery import DiagnosticReport, ErrorClassifier
 from backend.app.agent.tool_registry import tool_registry
-from backend.app.core.config import settings
-from backend.app.core.exceptions import PermissionDeniedError, ToolExecutionError
+from backend.app.core.exceptions import ToolExecutionError
 from backend.app.core.temp_manager import TempFileManager
+from backend.app.engine.base import ToolResult
 from backend.app.engine.filesystem.fs_engine import fs_engine
+
+INPUT_SLOTS = ("file_path", "input_path", "source", "target")
+LIST_SLOTS = ("file_paths", "image_paths")
+OUTPUT_SLOTS = ("output_path", "output_dir", "destination")
+NEVER_REPLACE = ("fs_safe_move", "fs_safe_copy")
+
+
+@dataclass
+class WorkItem:
+    """One source file, and where its content is now."""
+    name: str
+    paths: List[str]
+    outputs: List[str] = field(default_factory=list)
+    error: Optional[Exception] = None
+    diagnostic: Optional[DiagnosticReport] = None
+
+    def fail(self, error: Exception) -> None:
+        self.error = error
+        self.diagnostic = ErrorClassifier.classify(error)
+
+    def report(self) -> Dict[str, Any]:
+        return {
+            "name": self.name,
+            "success": self.error is None,
+            "outputs": self.outputs,
+            "error": str(self.error) if self.error else None,
+            "category": self.diagnostic.category if self.diagnostic else None,
+        }
+
 
 class AgentOrchestrator:
     """
@@ -24,13 +54,21 @@ class AgentOrchestrator:
     def __init__(self, temp_manager: Optional[TempFileManager] = None):
         self.temp_manager = temp_manager or TempFileManager()
 
-    def parse_and_plan(self, prompt: str, source_dir: str = ".") -> ExecutionPlan:
+    def parse_and_plan(self, prompt: str, source_dir: str = ".") -> Tuple[ParsedIntent, ExecutionPlan]:
         """
-        Parses user prompt and outputs a validated DAG ExecutionPlan.
+        Parses user prompt and outputs a validated ExecutionPlan that names the files it will process.
         """
         intent = IntentParser.parse(prompt)
         plan = ExecutionPlanner.generate_plan(intent, source_dir_default=source_dir)
-        return plan
+        scan = next((s for s in plan.steps if s.tool_name == "fs_list_dir"), None)
+        if scan and any(self._uses_files(step) for step in plan.steps):
+            try:
+                found = tool_registry.dispatch(scan.tool_name, scan.params).data["files"]
+            except Exception:
+                return intent, plan  # execution reports the unreadable folder
+            plan.files = [f["path"] for f in self._matching_files(found, intent)]
+            plan.estimated_files_affected = len(plan.files)
+        return intent, plan
 
     def execute_plan(
         self,
@@ -40,6 +78,7 @@ class AgentOrchestrator:
     ) -> Dict[str, Any]:
         """
         Executes a planned workflow step-by-step with verification and progress reporting.
+        A step for single files runs once for every matching file.
         """
         t0 = time.time()
 
@@ -49,94 +88,39 @@ class AgentOrchestrator:
                 "status": "AWAITING_CONFIRMATION",
                 "plan_id": plan.plan_id,
                 "summary": plan.summary,
+                "files": plan.files,
                 "destructive_steps": [s.model_dump() for s in plan.steps if s.is_destructive],
                 "message": "Destructive operations (delete/move) require user confirmation before execution."
             }
 
         step_results: List[Dict[str, Any]] = []
-        context_files: List[Dict[str, Any]] = []
-        last_output_path: Optional[str] = None
+        texts: List[Tuple[str, str]] = []
+        items = [WorkItem(Path(p).name, [p]) for p in plan.files or []]
+        files_used = False
+        last_outputs: List[str] = []
 
         for step in plan.steps:
             step.status = "RUNNING"
+            files_used = files_used or self._uses_files(step)
             try:
-                # Dynamic slot resolution
-                params = dict(step.params)
-                first_file_path = context_files[0]["path"] if context_files else None
-                first_file_stem = Path(first_file_path).stem if first_file_path else "doc"
-
-                # 1. Resolve multi-file list slots: file_paths or image_paths
-                for list_key in ["file_paths", "image_paths"]:
-                    if list_key in params and params[list_key] in [["$SCAN_RESULTS"], ["$FILTERED_FILES"]]:
-                        if not context_files:
-                            raise ToolExecutionError(f"No candidate files found in directory to execute {step.tool_name}.")
-                        sorted_meta = fs_engine.sort_files(context_files, by=intent.sort_by if intent else "name")
-                        params[list_key] = [f["path"] for f in sorted_meta]
-
-                # 2. Resolve single input slots: file_path, input_path, source, target
-                for single_key in ["file_path", "input_path", "source", "target"]:
-                    if single_key in params:
-                        val = str(params[single_key])
-                        if val == "$PREVIOUS_OUTPUT" or (val in ["$SCAN_RESULTS", "$FILTERED_FILES", "$FIRST_FILE"] and last_output_path and step.tool_name != "pdf_merge"):
-                            params[single_key] = last_output_path
-                        elif val in ["$SCAN_RESULTS", "$FILTERED_FILES", "$FIRST_FILE"]:
-                            if not first_file_path:
-                                raise ToolExecutionError(f"No matching file found in directory to execute {step.tool_name}.")
-                            params[single_key] = first_file_path
-                        elif "$FIRST_FILE" in val and first_file_path:
-                            params[single_key] = val.replace("$FIRST_FILE", Path(first_file_path).name)
-
-                # 3. Resolve output_path with dynamic $FILENAME / $FIRST_FILE
-                if "output_path" in params:
-                    out_val = str(params["output_path"])
-                    current_stem = Path(last_output_path).stem if last_output_path else first_file_stem
-                    if "$FILENAME" in out_val:
-                        params["output_path"] = out_val.replace("$FILENAME", current_stem)
-                    if "$FIRST_FILE" in out_val and first_file_path:
-                        params["output_path"] = out_val.replace("$FIRST_FILE", Path(first_file_path).name)
-
-                # 4. Auto-detect page count for reorder if new_order is placeholder
-                if step.tool_name == "pdf_reorder" and params.get("new_order") == [1]:
-                    target_p = Path(params["file_path"])
-                    if target_p.exists():
-                        import pymupdf
-                        t_doc = pymupdf.open(str(target_p))
-                        p_cnt = len(t_doc)
-                        t_doc.close()
-                        # Default reorder: reverse pages if user asked to reverse/susun ulang
-                        params["new_order"] = list(range(p_cnt, 0, -1))
-
-                # Dispatch tool
-                result = tool_registry.dispatch(
-                    tool_name=step.tool_name,
-                    params=params,
-                    confirmed=confirmed
-                )
-
+                if self._runs_per_file(step):
+                    result = self._run_for_each(step, items, confirmed, texts)
+                    outputs = [path for item in items if not item.error for path in item.outputs]
+                else:
+                    result = tool_registry.dispatch(step.tool_name, self._fill_lists(step, items), confirmed)
+                    outputs = self._outputs_of(result)
+                    if step.tool_name == "fs_list_dir":
+                        items = self._items_from_scan(result.data["files"], plan, intent)
+                    elif self._uses_files(step):
+                        items = [WorkItem(Path(path).name, [path], [path]) for path in outputs]
+                last_outputs = outputs
                 step.status = "COMPLETED"
-                last_output_path = result.output_path or (result.output_paths[0] if result.output_paths else None)
-
-                # Store file metadata if list_dir
-                if step.tool_name == "fs_list_dir" and "files" in result.data:
-                    raw_files = result.data["files"]
-                    # Apply intent filters (extension, size)
-                    if intent:
-                        min_bytes = int(intent.min_size_mb * 1024 * 1024) if intent.min_size_mb else None
-                        max_bytes = int(intent.max_size_mb * 1024 * 1024) if intent.max_size_mb else None
-                        context_files = fs_engine.filter_files(
-                            raw_files,
-                            extensions=intent.file_extensions,
-                            min_size_bytes=min_bytes,
-                            max_size_bytes=max_bytes
-                        )
-                    else:
-                        context_files = raw_files
-
                 step_results.append({
                     "step_id": step.step_id,
                     "tool": step.tool_name,
                     "success": True,
                     "output_path": result.output_path,
+                    "output_paths": outputs,
                     "output_data": result.data,
                     "metrics": result.metrics,
                     "verification_passed": result.verification_passed
@@ -159,23 +143,155 @@ class AgentOrchestrator:
                     "failed_step": step.step_id,
                     "error_report": diag.model_dump(),
                     "completed_steps": step_results,
+                    **self._file_report(items if files_used else []),
                     "duration_ms": (time.time() - t0) * 1000
                 }
 
-        total_duration_ms = (time.time() - t0) * 1000
-        extracted_text = None
-        for sr in step_results:
-            if sr.get("tool") == "pdf_extract_text" and sr.get("output_data", {}).get("text"):
-                extracted_text = sr["output_data"]["text"]
-
+        files = self._file_report(items if files_used else [])
         return {
-            "status": "COMPLETED",
+            "status": "PARTIAL" if files["files_failed"] else "COMPLETED",
             "plan_id": plan.plan_id,
             "summary": plan.summary,
-            "final_output": last_output_path,
-            "extracted_text": extracted_text,
+            "final_output": last_outputs[0] if last_outputs else None,
+            "final_outputs": last_outputs,
+            "extracted_text": self._join_texts(texts),
             "step_results": step_results,
-            "duration_ms": total_duration_ms
+            **files,
+            "duration_ms": (time.time() - t0) * 1000
         }
+
+    # --- Which files a step works on ---
+
+    @staticmethod
+    def _runs_per_file(step: PlanStep) -> bool:
+        return any(step.params.get(slot) == EACH_FILE for slot in INPUT_SLOTS)
+
+    @classmethod
+    def _uses_files(cls, step: PlanStep) -> bool:
+        return cls._runs_per_file(step) or any(slot in step.params for slot in LIST_SLOTS)
+
+    @staticmethod
+    def _matching_files(found: List[Dict[str, Any]], intent: Optional[ParsedIntent]) -> List[Dict[str, Any]]:
+        intent = intent or ParsedIntent(intent_type="UNKNOWN")  # without a prompt: PDF files only
+        matches = fs_engine.filter_files(
+            found,
+            extensions=intent.file_extensions,
+            min_size_bytes=int(intent.min_size_mb * 1024 * 1024) if intent.min_size_mb else None,
+            max_size_bytes=int(intent.max_size_mb * 1024 * 1024) if intent.max_size_mb else None
+        )
+        return fs_engine.sort_files(matches, by=intent.sort_by, descending=intent.sort_descending)
+
+    def _items_from_scan(
+        self, found: List[Dict[str, Any]], plan: ExecutionPlan, intent: Optional[ParsedIntent]
+    ) -> List[WorkItem]:
+        paths = [f["path"] for f in self._matching_files(found, intent)]
+        if plan.requires_confirmation and plan.files is not None:
+            # The user agreed to the files shown in the plan, not to files that arrived later.
+            paths = [path for path in paths if path in plan.files]
+        return [WorkItem(Path(path).name, [path]) for path in paths]
+
+    @staticmethod
+    def _fill_lists(step: PlanStep, items: List[WorkItem]) -> Dict[str, Any]:
+        params = dict(step.params)
+        for slot in LIST_SLOTS:
+            if params.get(slot) != [SCAN_RESULTS]:
+                continue
+            if not items:
+                raise ToolExecutionError(f"No candidate files found in directory to execute {step.tool_name}.")
+            failed = [item.name for item in items if item.error]
+            if failed:
+                raise ToolExecutionError(
+                    f"{step.tool_name} was not run because an earlier step failed for: {', '.join(failed)}."
+                )
+            params[slot] = [path for item in items for path in item.paths]
+        return params
+
+    # --- One step, many files ---
+
+    def _run_for_each(
+        self, step: PlanStep, items: List[WorkItem], confirmed: bool, texts: List[Tuple[str, str]]
+    ) -> ToolResult:
+        """Runs the step for every item. One failure does not stop the others; raises when none succeeded."""
+        ready = [item for item in items if not item.error]
+        if not ready:
+            raise ToolExecutionError(f"No matching file found in directory to execute {step.tool_name}.")
+        if step.tool_name == "fs_rename_file" and sum(len(item.paths) for item in ready) > 1:
+            raise ToolExecutionError("One new name cannot be used for several files. Name the file to rename.")
+
+        taken: Set[str] = set()
+        last_result: Optional[ToolResult] = None
+        for item in ready:
+            outputs: List[str] = []
+            try:
+                for path in item.paths:
+                    params = self._fill_paths(step, path, taken)
+                    last_result = tool_registry.dispatch(step.tool_name, params, confirmed)
+                    outputs += self._outputs_of(last_result)
+                    if step.tool_name == "pdf_extract_text":
+                        texts.append((Path(path).name, last_result.data.get("text", "")))
+                item.outputs = outputs
+                item.paths = outputs or item.paths
+            except Exception as error:
+                item.fail(error)
+
+        if all(item.error for item in ready):
+            raise ready[0].error
+        return last_result
+
+    def _fill_paths(self, step: PlanStep, path: str, taken: Set[str]) -> Dict[str, Any]:
+        params = dict(step.params)
+        source = Path(path)
+        for slot in INPUT_SLOTS:
+            if params.get(slot) == EACH_FILE:
+                params[slot] = path
+        for slot in OUTPUT_SLOTS:
+            if slot in params:
+                target = str(params[slot]).replace("$FILENAME", source.stem).replace("$BASENAME", source.name)
+                params[slot] = self._free_name(target, slot, source.stem, taken)
+
+        if step.tool_name in NEVER_REPLACE and Path(params["destination"]).exists():
+            raise ToolExecutionError(f"'{Path(params['destination']).name}' already exists in the destination folder.")
+        if step.tool_name == "pdf_reorder" and params.get("new_order") == [1]:
+            # No order was given: reverse the pages
+            import pymupdf
+            with pymupdf.open(path) as document:
+                params["new_order"] = list(range(len(document), 0, -1))
+        return params
+
+    @staticmethod
+    def _free_name(target: str, slot: str, source_stem: str, taken: Set[str]) -> str:
+        """Two files in one step never write to the same place."""
+        path = Path(target)
+        # Tools that fill a folder name their files after the source, so the pair must be unique.
+        unique = path / source_stem if slot == "output_dir" else path
+        candidate, number = unique, 2
+        while str(candidate).lower() in taken:
+            candidate = unique.with_name(f"{unique.stem}_{number}{unique.suffix}")
+            number += 1
+        taken.add(str(candidate).lower())
+        return target if candidate == unique else str(candidate)
+
+    # --- Report ---
+
+    @staticmethod
+    def _outputs_of(result: ToolResult) -> List[str]:
+        return result.output_paths or ([result.output_path] if result.output_path else [])
+
+    @staticmethod
+    def _file_report(items: List[WorkItem]) -> Dict[str, Any]:
+        failed = sum(1 for item in items if item.error)
+        return {
+            "files_total": len(items),
+            "files_succeeded": len(items) - failed,
+            "files_failed": failed,
+            "file_results": [item.report() for item in items],
+        }
+
+    @staticmethod
+    def _join_texts(texts: List[Tuple[str, str]]) -> Optional[str]:
+        if len(texts) == 1:
+            return texts[0][1] or None
+        return "\n\n".join(f"=== {name} ===\n{text}" for name, text in texts) or None
+
 
 agent_orchestrator = AgentOrchestrator()

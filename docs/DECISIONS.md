@@ -76,10 +76,10 @@
 ---
 
 ### ADR-009: FastAPI on 127.0.0.1 with a Random Port and a Session Token (KT4)
-* **Status:** ACCEPTED (26 December 2026). Random port done in T1; session token follows in T2
+* **Status:** ACCEPTED (26 December 2026). Random port done in T1, session token in T2
 * **Context:** The API and its tests stay usable, but other local programs and web pages must not be able to call it.
 * **Decision:** The desktop application starts FastAPI in a thread on a free port chosen by Windows. Every `/api/*` request must carry a session token.
-* **Consequences:** Until T2 is finished the API has no token, so the application must not be distributed yet.
+* **Consequences:** The token is made at every start and written only into the page at `/`. Requests without it get 401. Requests with an unknown `Host` or `Origin` get 403, and no CORS headers are sent. After a restart, pages that were already open must be reloaded. The token keeps out websites, not other programs that run under the same Windows user.
 
 ---
 

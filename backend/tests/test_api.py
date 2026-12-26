@@ -5,14 +5,14 @@ Test suite for ZEROo Local Document Agent API Endpoints
 import io
 import zipfile
 import pytest
-from fastapi.testclient import TestClient
 import pymupdf as fitz
 import docx
 
 from backend.app.core.config import settings
 from backend.app.main import app
+from backend.tests.clients import page_client
 
-client = TestClient(app)
+client = page_client(app)
 
 @pytest.fixture(autouse=True)
 def allow_tmp(tmp_path):
