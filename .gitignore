@@ -1,0 +1,47 @@
+# Rahasia: jangan pernah diunggah
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets*
+token*.json
+.netrc
+.npmrc
+.pypirc
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.pytest_tmp/
+
+# Data lokal, log, dan berkas sementara aplikasi
+.zeroo_tmp/
+*.jsonl
+*.log
+*.db
+*.sqlite*
+
+# Pengaturan pribadi komputer dan editor
+*.reg
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Dokumen contoh dan hasil olahan di folder utama
+/*.pdf
+/*.docx
+/*.zip
+
+# Skrip percobaan sekali pakai
+/scratch/
