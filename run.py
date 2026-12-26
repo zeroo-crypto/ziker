@@ -70,11 +70,14 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="Do not open browser automatically")
     args, _ = parser.parse_known_args()
 
-    cmd = args.command[0].lower() if args.command else "agent"
+    # The wrappers may put "agent" in front, so "pdf agent test" arrives as "agent agent test".
+    words = [word.lower() for word in args.command]
+    cmd = next((word for word in words if word in ("test", "restart")), "agent")
 
     if cmd == "test":
         import pytest
         project_root = Path(__file__).parent
+        os.chdir(str(project_root))  # pytest.ini puts .pytest_tmp in the current folder
         sys.exit(pytest.main([str(project_root / "backend" / "tests"), "-v"]))
 
     host = "127.0.0.1"
