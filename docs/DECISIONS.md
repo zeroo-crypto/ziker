@@ -90,6 +90,14 @@
 * **Consequences:** The desktop application starts with an empty audit log. The old `zeroo_audit.jsonl` is not imported or deleted.
 
 ---
+
+### ADR-011: The Agent Never Replaces an Existing File
+* **Status:** ACCEPTED (27 December 2026)
+* **Context:** The agent saves its results next to the source files under fixed names such as `merged.pdf`. A second run, or a file of the user with the same name, was replaced without a question. ADR-003 asks for a confirmation only for moving, renaming, and deleting.
+* **Decision:** A new result gets the next free name (`merged_2.pdf`), and the plan shows that name. Parts and images of one document share one name. Copy, move, and rename keep the requested name and refuse one that exists. Every engine checks its result before the file takes its final name.
+* **Consequences:** Running an instruction again adds files instead of refreshing them, and "all PDF files in this folder" includes earlier results; the plan lists the files before it runs. Names are chosen when a step starts, so a file that another program creates during that step is not noticed.
+
+---
 ## 2. OPEN DECISIONS (Marked for Explicit Clarification / Evaluation)
 
 ### [OPEN DECISION 01] Desktop Wrapper vs. Local Browser Workstation

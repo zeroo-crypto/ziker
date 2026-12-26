@@ -13,7 +13,7 @@ from backend.app.agent.planner import EACH_FILE, SCAN_RESULTS, ExecutionPlan, Ex
 from backend.app.agent.tool_registry import tool_registry
 from backend.app.core.exceptions import ToolExecutionError
 from backend.app.core.messages import MESSAGES, code_of, text_of
-from backend.app.core.temp_manager import TempFileManager
+from backend.app.core.temp_manager import TempFileManager, free_path
 from backend.app.engine.base import ToolResult
 from backend.app.engine.filesystem.fs_engine import fs_engine
 from backend.app.engine.pdf.verifier import PDFVerifier
@@ -70,7 +70,16 @@ class AgentOrchestrator:
                 return intent, plan  # execution reports the unreadable folder
             plan.files = [f["path"] for f in self._matching_files(found, intent)]
             plan.estimated_files_affected = len(plan.files)
+        self._show_free_names(plan)
         return intent, plan
+
+    @staticmethod
+    def _show_free_names(plan: ExecutionPlan) -> None:
+        """The plan names the file it will make, not one that is already in the folder."""
+        for step in plan.steps:
+            target = Path(step.params.get("output_path") or "$")
+            if "$" not in target.name:
+                step.description = step.description.replace(target.name, free_path(target).name)
 
     def execute_plan(
         self,
@@ -217,6 +226,8 @@ class AgentOrchestrator:
                     "EARLIER_STEP_FAILED", files=", ".join(failed)
                 )
             params[slot] = [path for item in items for path in item.paths]
+        if "output_path" in params:
+            params["output_path"] = str(free_path(Path(params["output_path"])))
         return params
 
     # --- One step, many files ---
@@ -262,7 +273,7 @@ class AgentOrchestrator:
         for slot in OUTPUT_SLOTS:
             if slot in params:
                 target = str(params[slot]).replace("$FILENAME", source.stem).replace("$BASENAME", source.name)
-                params[slot] = self._free_name(target, slot, source.stem, taken)
+                params[slot] = self._free_target(target, slot, taken)
 
         if step.tool_name in NEVER_REPLACE and Path(params["destination"]).exists():
             name = Path(params["destination"]).name
@@ -273,17 +284,20 @@ class AgentOrchestrator:
         return params
 
     @staticmethod
-    def _free_name(target: str, slot: str, source_stem: str, taken: Set[str]) -> str:
-        """Two files in one step never write to the same place."""
-        path = Path(target)
-        # Tools that fill a folder name their files after the source, so the pair must be unique.
-        unique = path / source_stem if slot == "output_dir" else path
-        candidate, number = unique, 2
+    def _free_target(target: str, slot: str, taken: Set[str]) -> str:
+        """A result never replaces a file that is already there."""
+        if slot == "output_dir":
+            return target  # these tools choose free names inside the folder themselves
+        if slot == "output_path":
+            return str(free_path(Path(target)))
+        # Copy and move keep the name and refuse one that exists. Only files of this step make room for each other.
+        path = candidate = Path(target)
+        number = 2
         while str(candidate).lower() in taken:
-            candidate = unique.with_name(f"{unique.stem}_{number}{unique.suffix}")
+            candidate = path.with_name(f"{path.stem}_{number}{path.suffix}")
             number += 1
         taken.add(str(candidate).lower())
-        return target if candidate == unique else str(candidate)
+        return str(candidate)
 
     # --- Report ---
 

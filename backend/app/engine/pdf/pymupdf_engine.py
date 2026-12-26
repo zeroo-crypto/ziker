@@ -2,7 +2,9 @@
 ZEROo Local Document Agent — Deterministic PyMuPDF Engine Implementation
 """
 
+import glob
 import io
+import shutil
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -27,6 +29,15 @@ class PyMuPDFEngine:
     def __init__(self, temp_manager: Optional[TempFileManager] = None):
         self.temp_manager = temp_manager or TempFileManager()
 
+    @staticmethod
+    def _free_stem(folder: Path, stem: str, ending: str) -> str:
+        """A name for a set of files in one folder, so that the set replaces nothing and stays together."""
+        candidate, number = stem, 2
+        while any(folder.glob(f"{glob.escape(candidate + ending)}*")):
+            candidate = f"{stem}_{number}"
+            number += 1
+        return candidate
+
     @one_at_a_time
     def merge_pdfs(self, file_paths: List[Path], output_path: Path) -> ToolResult:
         """
@@ -49,9 +60,8 @@ class PyMuPDFEngine:
 
             merged_doc.save(str(swap_out), deflate=True)
             merged_doc.close()
+            PDFVerifier.verify_merge(file_paths, swap_out)
 
-        # Post-flight verification
-        PDFVerifier.verify_merge(file_paths, output_path)
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -85,7 +95,7 @@ class PyMuPDFEngine:
                 # Split every single page
                 ranges = [(i + 1, i + 1) for i in range(total_pages)]
 
-            stem = file_path.stem
+            stem = self._free_stem(output_dir, file_path.stem, "_part")
             for idx, (start_page, end_page) in enumerate(ranges, start=1):
                 if start_page < 1 or end_page > total_pages or start_page > end_page:
                     raise ToolExecutionError(
@@ -99,9 +109,7 @@ class PyMuPDFEngine:
                     part_doc.insert_pdf(doc, from_page=start_page - 1, to_page=end_page - 1)
                     part_doc.save(str(swap_out), deflate=True)
                     part_doc.close()
-
-                expected_pages = end_page - start_page + 1
-                PDFVerifier.verify_page_count(out_file, expected_pages)
+                    PDFVerifier.verify_page_count(swap_out, end_page - start_page + 1)
                 output_paths.append(str(out_file))
 
         finally:
@@ -142,17 +150,14 @@ class PyMuPDFEngine:
                 clean=True
             )
             doc.close()
+            verified, metrics = PDFVerifier.verify_compress(file_path, swap_out)
 
-        verified, metrics = PDFVerifier.verify_compress(file_path, output_path)
-
-        # Rollback check: if compression actually inflated size, replace with original bytes
-        if metrics["bytes_saved"] < 0:
-            with self.temp_manager.atomic_write(output_path) as swap_out:
-                with open(file_path, "rb") as src, open(swap_out, "wb") as dst:
-                    dst.write(src.read())
-            metrics["bytes_saved"] = 0.0
-            metrics["compression_ratio"] = 1.0
-            metrics["note"] = "Original was already optimal; preserved original."
+            # If compression actually inflated the size, keep the original bytes
+            if metrics["bytes_saved"] < 0:
+                shutil.copyfile(file_path, swap_out)
+                metrics["bytes_saved"] = 0.0
+                metrics["compression_ratio"] = 1.0
+                metrics["note"] = "Original was already optimal; preserved original."
 
         duration_ms = (time.time() - t0) * 1000
         return ToolResult(
@@ -191,8 +196,8 @@ class PyMuPDFEngine:
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
             doc.close()
+            PDFVerifier.verify_page_count(swap_out, total_pages)
 
-        PDFVerifier.verify_page_count(output_path, total_pages)
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -230,8 +235,8 @@ class PyMuPDFEngine:
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
             doc.close()
+            PDFVerifier.verify_page_count(swap_out, total_pages)
 
-        PDFVerifier.verify_page_count(output_path, total_pages)
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -271,6 +276,7 @@ class PyMuPDFEngine:
             )
 
         keep_pages = [p - 1 for p in range(1, total_pages + 1) if p not in del_set]
+        expected_count = len(keep_pages)
 
         doc = pymupdf.open(str(file_path))
         doc.select(keep_pages)
@@ -278,9 +284,8 @@ class PyMuPDFEngine:
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
             doc.close()
+            PDFVerifier.verify_page_count(swap_out, expected_count)
 
-        expected_count = total_pages - len(del_set)
-        PDFVerifier.verify_page_count(output_path, expected_count)
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -320,8 +325,8 @@ class PyMuPDFEngine:
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
             doc.close()
+            PDFVerifier.verify_page_count(swap_out, len(pages_to_extract))
 
-        PDFVerifier.verify_page_count(output_path, len(pages_to_extract))
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -363,8 +368,8 @@ class PyMuPDFEngine:
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
             doc.close()
+            PDFVerifier.verify_page_count(swap_out, total_pages)
 
-        PDFVerifier.verify_page_count(output_path, total_pages)
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -403,8 +408,8 @@ class PyMuPDFEngine:
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
             doc.close()
+            PDFVerifier.verify_page_count(swap_out, total_pages)
 
-        PDFVerifier.verify_page_count(output_path, total_pages)
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -436,8 +441,8 @@ class PyMuPDFEngine:
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
             doc.close()
+            PDFVerifier.verify_page_count(swap_out, total_pages)
 
-        PDFVerifier.verify_page_count(output_path, total_pages)
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(
@@ -465,7 +470,7 @@ class PyMuPDFEngine:
         output_dir.mkdir(parents=True, exist_ok=True)
         doc = pymupdf.open(str(file_path))
         image_paths: List[str] = []
-        stem = file_path.stem
+        stem = self._free_stem(output_dir, file_path.stem, "_page_")
 
         # Calculate matrix zoom from DPI (72 dpi is 1.0)
         zoom = dpi / 72.0
@@ -535,8 +540,8 @@ class PyMuPDFEngine:
 
             pdf_doc.save(str(swap_out), deflate=True)
             pdf_doc.close()
+            PDFVerifier.verify_page_count(swap_out, len(image_paths))
 
-        PDFVerifier.verify_page_count(output_path, len(image_paths))
         duration_ms = (time.time() - t0) * 1000
 
         return ToolResult(

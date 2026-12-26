@@ -12,6 +12,15 @@ from typing import Generator, Optional
 from backend.app.core.config import settings
 from backend.app.core.exceptions import ToolExecutionError
 
+def free_path(path: Path) -> Path:
+    """The path itself, or the next name that nothing uses yet: merged.pdf, merged_2.pdf, merged_3.pdf."""
+    candidate, number = path, 2
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}_{number}{path.suffix}")
+        number += 1
+    return candidate
+
+
 class TempFileManager:
     """
     Manages isolated temporary files and guarantees atomic operations.

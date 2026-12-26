@@ -5,6 +5,7 @@ ZEROo Local Document Agent — Local Office Document Converter & Status Detector
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -12,7 +13,7 @@ import docx
 
 from backend.app.core.exceptions import ToolExecutionError, VerificationError
 from backend.app.core.path_sanitizer import PathSanitizer
-from backend.app.core.temp_manager import TempFileManager
+from backend.app.core.temp_manager import TempFileManager, free_path
 from backend.app.engine.base import ToolResult
 from backend.app.engine.pdf.lock import one_at_a_time
 from backend.app.engine.pdf.verifier import PDFVerifier
@@ -75,7 +76,7 @@ class OfficeConverter:
         return "\n\n".join(full_text)
 
     @one_at_a_time
-    def _convert_docx_via_pymupdf(self, docx_path: Path, output_pdf: Path) -> int:
+    def _convert_docx_via_pymupdf(self, docx_path: Path, output_pdf: Path) -> None:
         """
         Pure-Python fallback converting DOCX to high-fidelity PDF via python-docx and PyMuPDF.
         Requires zero external installations (works on all environments).
@@ -186,11 +187,24 @@ class OfficeConverter:
         if len(pdf) == 0:
             pdf.new_page(width=page_w, height=page_h)
 
-        with self.temp_manager.atomic_write(output_pdf) as swap_out:
-            pdf.save(str(swap_out), deflate=True)
-            pdf.close()
+        pdf.save(str(output_pdf), deflate=True)
+        pdf.close()
 
-        return len(pymupdf.open(str(output_pdf)))
+    def _convert_via_libreoffice(self, source: Path, output_pdf: Path) -> None:
+        """LibreOffice chooses the file name itself, so it works in a folder of its own."""
+        with tempfile.TemporaryDirectory(prefix=".tmp_", dir=output_pdf.parent) as made:
+            cmd = [str(self._soffice_bin), "--headless", "--convert-to", "pdf", "--outdir", made, str(source)]
+            try:
+                proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            except subprocess.TimeoutExpired as error:
+                raise ToolExecutionError("LibreOffice timed out.", "CONVERT_FAILED", file=source.name) from error
+            if proc.returncode != 0:
+                raise ToolExecutionError(
+                    f"LibreOffice conversion failed: {proc.stderr.decode('utf-8', errors='ignore')}", "CONVERT_FAILED", file=source.name
+                )
+            result = Path(made) / f"{source.stem}.pdf"
+            if result.exists():
+                shutil.move(str(result), str(output_pdf))
 
     def convert_to_pdf(self, input_path: Path, output_dir: Path) -> ToolResult:
         """
@@ -201,30 +215,11 @@ class OfficeConverter:
         safe_out_dir = PathSanitizer.validate_safe_path(output_dir)
         safe_out_dir.mkdir(parents=True, exist_ok=True)
 
-        expected_pdf = safe_out_dir / f"{safe_in.stem}.pdf"
-        status = self.get_status()
-
-        if status["has_libreoffice"]:
-            cmd = [
-                str(self._soffice_bin),
-                "--headless",
-                "--convert-to", "pdf",
-                "--outdir", str(safe_out_dir),
-                str(safe_in)
-            ]
-            try:
-                proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
-            except subprocess.TimeoutExpired as error:
-                raise ToolExecutionError("LibreOffice timed out.", "CONVERT_FAILED", file=safe_in.name) from error
-            if proc.returncode != 0:
-                raise ToolExecutionError(
-                    f"LibreOffice conversion failed: {proc.stderr.decode('utf-8', errors='ignore')}", "CONVERT_FAILED", file=safe_in.name
-                )
-            readable, page_count = PDFVerifier.verify_readable(expected_pdf)
+        output_pdf = free_path(safe_out_dir / f"{safe_in.stem}.pdf")
+        if self.get_status()["has_libreoffice"]:
+            convert = self._convert_via_libreoffice
         elif safe_in.suffix.lower() == ".docx":
-            # Native PyMuPDF converter
-            page_count = self._convert_docx_via_pymupdf(safe_in, expected_pdf)
-            readable, _ = PDFVerifier.verify_readable(expected_pdf)
+            convert = self._convert_docx_via_pymupdf
         else:
             raise ToolExecutionError(
                 f"Conversion of '{safe_in.suffix}' requires LibreOffice. "
@@ -232,14 +227,17 @@ class OfficeConverter:
                 "LIBREOFFICE_NEEDED", extension=safe_in.suffix
             )
 
-        if not readable:
-            raise VerificationError("Converted PDF is unreadable or failed to generate.")
+        with self.temp_manager.atomic_write(output_pdf) as swap_out:
+            convert(safe_in, swap_out)
+            readable, page_count = PDFVerifier.verify_readable(swap_out)
+            if not readable:
+                raise VerificationError("Converted PDF is unreadable or failed to generate.")
 
         duration_ms = (time.time() - t0) * 1000
         return ToolResult(
             success=True,
             tool_name="office_convert_to_pdf",
-            output_path=str(expected_pdf),
+            output_path=str(output_pdf),
             verification_passed=True,
             metrics={"duration_ms": duration_ms, "pages": page_count}
         )
