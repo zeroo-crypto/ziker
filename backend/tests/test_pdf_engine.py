@@ -130,7 +130,7 @@ def test_pdf_page_numbers(tmp_path, sample_pdf_3pages):
 
     assert result.success is True
     doc = fitz.open(str(out))
-    assert "Page 1 of 3" in doc[0].get_text()
+    assert "Halaman 1 dari 3" in doc[0].get_text()
     doc.close()
 
 def test_pdf_metadata(tmp_path, sample_pdf_3pages):

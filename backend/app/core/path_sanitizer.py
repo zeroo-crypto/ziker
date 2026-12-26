@@ -80,7 +80,9 @@ class PathSanitizer:
 
         # Check existence if required
         if must_exist and not resolved_path.exists():
-            raise PathSecurityViolation(f"Target path does not exist: '{resolved_path}'")
+            raise PathSecurityViolation(
+                f"Target path does not exist: '{resolved_path}'", "FILE_MISSING", file=resolved_path.name
+            )
 
         # Boundary check
         roots = allowed_roots or settings.ALLOWED_ROOTS

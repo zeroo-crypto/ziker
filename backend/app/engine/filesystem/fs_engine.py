@@ -20,7 +20,6 @@ from backend.app.core.exceptions import (
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager
 from backend.app.engine.base import ActionClass, ToolResult
-from backend.app.privacy.audit_logger import audit_logger
 
 class FileSystemEngine:
     """
@@ -40,9 +39,9 @@ class FileSystemEngine:
         Lists files and metadata within an allowed directory.
         """
         t0 = time.time()
-        safe_dir = PathSanitizer.validate_safe_path(dir_path, must_exist=True)
+        safe_dir = PathSanitizer.validate_safe_path(dir_path)
         if not safe_dir.is_dir():
-            raise ToolExecutionError(f"Target '{safe_dir}' is not a directory.")
+            raise ToolExecutionError(f"Target '{safe_dir}' is not a directory.", "FOLDER_MISSING", folder=safe_dir.name)
 
         results: List[Dict[str, Any]] = []
 
@@ -141,7 +140,7 @@ class FileSystemEngine:
         safe_dst = PathSanitizer.validate_safe_path(destination)
 
         if not safe_src.is_file():
-            raise ToolExecutionError(f"Source '{safe_src}' is not a file.")
+            raise ToolExecutionError(f"Source '{safe_src}' is not a file.", "FILE_MISSING", file=safe_src.name)
 
         with self.temp_manager.atomic_write(safe_dst) as swap_out:
             shutil.copy2(safe_src, swap_out)
@@ -194,14 +193,6 @@ class FileSystemEngine:
             shutil.move(str(safe_src), str(quarantine / safe_src.name))
 
         duration_ms = (time.time() - t0) * 1000
-        audit_logger.log_operation(
-            tool_name="fs_safe_move",
-            input_count=1,
-            output_count=1,
-            duration_ms=duration_ms,
-            success=True
-        )
-
         return ToolResult(
             success=True,
             tool_name="fs_safe_move",
@@ -235,14 +226,6 @@ class FileSystemEngine:
             raise VerificationError(f"Failed to recycle '{safe_target}'. File still exists at origin.")
 
         duration_ms = (time.time() - t0) * 1000
-        audit_logger.log_operation(
-            tool_name="fs_safe_recycle",
-            input_count=1,
-            output_count=0,
-            duration_ms=duration_ms,
-            success=True
-        )
-
         return ToolResult(
             success=True,
             tool_name="fs_safe_recycle",
@@ -260,9 +243,9 @@ class FileSystemEngine:
         Recursively searches for files matching a pattern or substring inside the sandbox.
         """
         t0 = time.time()
-        safe_dir = PathSanitizer.validate_safe_path(dir_path, must_exist=True)
+        safe_dir = PathSanitizer.validate_safe_path(dir_path)
         if not safe_dir.is_dir():
-            raise ToolExecutionError(f"Target '{safe_dir}' is not a directory.")
+            raise ToolExecutionError(f"Target '{safe_dir}' is not a directory.", "FOLDER_MISSING", folder=safe_dir.name)
 
         results = []
         glob_pat = f"**/*{pattern}*" if recursive else f"*{pattern}*"
@@ -294,7 +277,7 @@ class FileSystemEngine:
         t0 = time.time()
         safe_path = PathSanitizer.validate_safe_path(file_path, must_exist=True)
         if not safe_path.is_file():
-            raise ToolExecutionError(f"'{safe_path}' is not a file.")
+            raise ToolExecutionError(f"'{safe_path}' is not a file.", "FILE_MISSING", file=safe_path.name)
 
         stat = safe_path.stat()
         hasher = hashlib.sha256()
@@ -314,8 +297,8 @@ class FileSystemEngine:
 
         if info["is_pdf"]:
             try:
-                import fitz
-                doc = fitz.open(str(safe_path))
+                import pymupdf
+                doc = pymupdf.open(str(safe_path))
                 info["page_count"] = len(doc)
                 info["is_encrypted"] = doc.is_encrypted
                 info["metadata"] = doc.metadata or {}
@@ -372,7 +355,7 @@ class FileSystemEngine:
         safe_dst = safe_src.parent / clean_name
 
         if safe_dst.exists() and safe_dst != safe_src:
-            raise ToolExecutionError(f"Target '{clean_name}' already exists.")
+            raise ToolExecutionError(f"Target '{clean_name}' already exists.", "NAME_TAKEN", file=clean_name)
 
         os.replace(safe_src, safe_dst)
         duration_ms = (time.time() - t0) * 1000

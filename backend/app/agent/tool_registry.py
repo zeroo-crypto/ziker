@@ -11,7 +11,10 @@ from backend.app.engine.base import ActionClass, ToolResult
 from backend.app.engine.filesystem.fs_engine import fs_engine
 from backend.app.engine.ocr.ocr_engine import ocr_engine
 from backend.app.engine.office.office_converter import office_converter
-from backend.app.engine.pdf.pymupdf_engine import pdf_engine
+from backend.app.engine.pdf.pymupdf_engine import DEFAULT_NUMBER_FORMAT, pdf_engine
+from backend.app.privacy.audit_logger import audit_logger
+
+NOT_LOGGED = {"fs_list_dir", "fs_inspect_file"}  # looking at files is not an operation
 
 # --- Pydantic Parameter Schemas ---
 
@@ -60,7 +63,7 @@ class WatermarkParams(BaseModel):
 class PageNumbersParams(BaseModel):
     file_path: str = Field(..., description="Target PDF")
     output_path: str = Field(..., description="Destination path")
-    format_str: str = Field("Page {page} of {total}", description="Format template")
+    format_str: str = Field(DEFAULT_NUMBER_FORMAT, description="Format template")
 
 class MetadataParams(BaseModel):
     file_path: str = Field(..., description="Target PDF")
@@ -185,7 +188,12 @@ class ToolRegistry:
 
         # Validate arguments against Pydantic schema
         validated_args = tool_def.param_schema(**call_params).model_dump()
-        return tool_def.handler(**validated_args)
+        if tool_name in NOT_LOGGED:
+            return tool_def.handler(**validated_args)
+        inputs = validated_args.get("file_paths") or validated_args.get("image_paths") or [tool_name]
+        with audit_logger.operation(tool_name, len(inputs)) as operation:
+            operation.result = tool_def.handler(**validated_args)
+        return operation.result
 
     def _register_default_tools(self):
         # PDF Engine Tools
@@ -273,7 +281,7 @@ class ToolRegistry:
             name="pdf_page_numbers",
             description="Adds page numbers to bottom center of each page.",
             param_schema=PageNumbersParams,
-            handler=lambda file_path, output_path, format_str="Page {page} of {total}": pdf_engine.add_page_numbers(
+            handler=lambda file_path, output_path, format_str=DEFAULT_NUMBER_FORMAT: pdf_engine.add_page_numbers(
                 Path(file_path), Path(output_path), format_str
             ),
             action_class=ActionClass.REVERSIBLE_WRITE

@@ -3,13 +3,14 @@ ZEROo Local Document Agent — Natural Language Agent API Routes
 """
 
 from typing import Any, Dict, Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel
 
 from backend.app.agent.intent_parser import IntentParser
 from backend.app.agent.orchestrator import agent_orchestrator
 from backend.app.agent.planner import ExecutionPlan
 from backend.app.agent.tool_registry import tool_registry
+from backend.app.core.messages import ApiError
 
 router = APIRouter(prefix="/api/agent", tags=["Agent"])
 
@@ -43,7 +44,7 @@ def generate_agent_plan(req: PlanRequest):
             "plan": plan.model_dump()
         }
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise ApiError(e) from e
 
 @router.post("/execute")
 def execute_agent_plan(req: ExecuteRequest):
@@ -59,4 +60,11 @@ def execute_agent_plan(req: ExecuteRequest):
         )
         return result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise ApiError(e) from e
+
+@router.get("/progress/{plan_id}")
+def get_plan_progress(plan_id: str):
+    """
+    Returns the steps of a running plan. The page asks for this while it waits for /execute (B15).
+    """
+    return {"steps": agent_orchestrator.progress(plan_id)}

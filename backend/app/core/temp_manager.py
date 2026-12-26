@@ -69,7 +69,7 @@ class TempFileManager:
                         time.sleep(0.08 * (attempt + 1))
                 if not replaced and last_err:
                     raise ToolExecutionError(
-                        f"File '{target_path.name}' sedang dibuka atau dikunci oleh program lain (misal: Adobe Acrobat Reader, Word). Tutup program tersebut dan coba lagi."
+                        f"'{target_path.name}' is used by another program.", "FILE_IN_USE", file=target_path.name
                     )
         except Exception:
             if swap_path.exists():
@@ -91,6 +91,15 @@ class TempFileManager:
                 shutil.rmtree(session_path, ignore_errors=True)
             except Exception:
                 pass
+
+    @staticmethod
+    def remove_stale(root: Path, older_than_hours: float = 24) -> None:
+        """Deletes working folders left behind by a run that ended unexpectedly (R11)."""
+        limit = time.time() - older_than_hours * 3600
+        for pattern in ("session_*", "results_*"):
+            for folder in root.glob(pattern):
+                if folder.is_dir() and folder.stat().st_mtime < limit:
+                    shutil.rmtree(folder, ignore_errors=True)
 
     def __enter__(self):
         return self

@@ -4,6 +4,7 @@ Tests for the desktop application parts that do not need a visible window
 
 import json
 import sys
+import threading
 import urllib.request
 import uuid
 
@@ -14,8 +15,10 @@ if sys.platform != "win32":
     pytest.skip("Aplikasi desktop hanya untuk Windows", allow_module_level=True)
 pytest.importorskip("webview")
 
+from backend.app.core.config import settings
 from backend.app.core.session_guard import SESSION_TOKEN
 from backend.app.main import app
+from backend.app.privacy.audit_logger import audit_logger
 from backend.tests.clients import page_client
 from desktop import main as desktop_main
 from desktop import paths
@@ -90,6 +93,19 @@ def test_only_the_first_instance_is_first():
     assert first.is_first and not second.is_first
 
 
+def test_a_closed_window_no_longer_counts_as_open():
+    name = f"Local\\ZEROo.Test.{uuid.uuid4().hex}"
+    first = desktop_main.SingleInstance(name)
+    called = threading.Event()
+    first.on_call(called.set)
+    second = desktop_main.SingleInstance(name)
+    second.call_first()
+    assert called.wait(5)
+    desktop_main.kernel32.CloseHandle(second._event)  # Windows does this when the second process ends
+    first.release()
+    assert desktop_main.SingleInstance(name).is_first
+
+
 def test_app_request_holds_the_file_and_returns_json(results):
     response = compress(page_client(HoldResults(app, results)), {"X-ZEROO-App": "1"})
     body = response.json()
@@ -149,7 +165,60 @@ def test_unknown_result_is_an_error(results):
 
 def test_page_can_only_call_the_agreed_functions(results):
     public = {name for name in dir(Bridge(results)) if not name.startswith("_")}
-    assert public == {"save_result", "window_minimize", "window_toggle_max", "window_close"}
+    assert public == {
+        "save_result", "reveal", "pick_folder", "set_setting", "window_minimize", "window_toggle_max", "window_close"
+    }
+
+
+def test_only_files_of_this_session_can_be_shown_in_explorer(results, tmp_path, monkeypatch):
+    opened = []
+    monkeypatch.setattr("desktop.bridge.subprocess.Popen", opened.append)
+    result_id, _ = hold(results)
+    target = tmp_path / "laporan akhir.pdf"
+    bridge = make_bridge(results, (str(target),))
+    assert bridge.reveal(result_id)["status"] == "error"
+    bridge.save_result(result_id, "laporan akhir")
+    assert bridge.reveal(result_id)["status"] == "shown"
+    assert opened == [f'explorer /select,"{target}"']
+
+    other = tmp_path / "milik_sendiri.pdf"
+    other.write_bytes(b"x")
+    assert bridge.reveal(str(other))["status"] == "error"
+    monkeypatch.setattr("backend.app.agent.orchestrator.agent_orchestrator.created", {str(other)})
+    assert bridge.reveal(str(other))["status"] == "shown"
+    target.unlink()
+    assert bridge.reveal(result_id)["status"] == "error" and len(opened) == 2
+
+
+def test_chosen_folder_is_allowed_until_the_application_closes(results, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "ALLOWED_ROOTS", [])
+    assert make_bridge(results, None).pick_folder() == {"status": "canceled", "path": None}
+    assert settings.ALLOWED_ROOTS == []
+    assert make_bridge(results, (str(tmp_path),)).pick_folder()["path"] == str(tmp_path)
+    assert settings.ALLOWED_ROOTS == [tmp_path.resolve()]
+
+
+def test_only_known_preferences_are_remembered_and_sent_to_the_page(results):
+    bridge = make_bridge(results, None)
+    assert bridge.set_setting("theme", "dark") and bridge.set_setting("page", "agent")
+    assert not bridge.set_setting("theme", "<script>") and not bridge.set_setting("window", "x")
+    assert paths.load_settings() == {"theme": "dark", "page": "agent"}
+    saved = {**paths.load_settings(), "layout": "&token=1", "window": {"width": 1}}
+    assert desktop_main.page_address("http://127.0.0.1:1", saved) == "http://127.0.0.1:1/?app=1&theme=dark&page=agent"
+
+
+def test_closing_asks_only_while_something_runs(monkeypatch):
+    questions = []
+
+    class Window:
+        def create_confirmation_dialog(self, title, message):
+            questions.append(message)
+            return False
+
+    assert desktop_main.may_close(Window()) and questions == []
+    monkeypatch.setattr(audit_logger, "running", 1)
+    assert not desktop_main.may_close(Window())
+    assert questions == ["Proses masih berjalan. Tutup dan batalkan?"]
 
 
 def test_local_server_uses_a_free_port_on_this_device_only():

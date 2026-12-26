@@ -153,7 +153,7 @@ class IntentParser:
         matched_actions_with_pos = []
         for act, keywords in action_keyword_map.items():
             if act == "convert":
-                if not ("docx" in lower or "office" in lower or ".doc" in lower):
+                if not re.search(r"docx|office|\.doc|\bword\b", lower):
                     continue
             if act == "safe_recycle":
                 # Guard: If "hapus" is only part of "hapus halaman", skip matching safe_recycle

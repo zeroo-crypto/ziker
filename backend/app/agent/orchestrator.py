@@ -10,12 +10,13 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from backend.app.agent.intent_parser import IntentParser, ParsedIntent
 from backend.app.agent.planner import EACH_FILE, SCAN_RESULTS, ExecutionPlan, ExecutionPlanner, PlanStep
-from backend.app.agent.recovery import DiagnosticReport, ErrorClassifier
 from backend.app.agent.tool_registry import tool_registry
 from backend.app.core.exceptions import ToolExecutionError
+from backend.app.core.messages import MESSAGES, code_of, text_of
 from backend.app.core.temp_manager import TempFileManager
 from backend.app.engine.base import ToolResult
 from backend.app.engine.filesystem.fs_engine import fs_engine
+from backend.app.engine.pdf.verifier import PDFVerifier
 
 INPUT_SLOTS = ("file_path", "input_path", "source", "target")
 LIST_SLOTS = ("file_paths", "image_paths")
@@ -30,19 +31,14 @@ class WorkItem:
     paths: List[str]
     outputs: List[str] = field(default_factory=list)
     error: Optional[Exception] = None
-    diagnostic: Optional[DiagnosticReport] = None
-
-    def fail(self, error: Exception) -> None:
-        self.error = error
-        self.diagnostic = ErrorClassifier.classify(error)
 
     def report(self) -> Dict[str, Any]:
         return {
             "name": self.name,
             "success": self.error is None,
             "outputs": self.outputs,
-            "error": str(self.error) if self.error else None,
-            "category": self.diagnostic.category if self.diagnostic else None,
+            "error": text_of(self.error) if self.error else None,
+            "error_code": code_of(self.error) if self.error else None,
         }
 
 
@@ -53,6 +49,12 @@ class AgentOrchestrator:
 
     def __init__(self, temp_manager: Optional[TempFileManager] = None):
         self.temp_manager = temp_manager or TempFileManager()
+        self.created: Set[str] = set()  # results of this session, the only files the application may reveal
+        self._progress: Dict[str, List[Dict[str, Any]]] = {}
+
+    def progress(self, plan_id: str) -> List[Dict[str, Any]]:
+        """The steps of a plan that is running now (B15), or an empty list."""
+        return self._progress.get(plan_id, [])
 
     def parse_and_plan(self, prompt: str, source_dir: str = ".") -> Tuple[ParsedIntent, ExecutionPlan]:
         """
@@ -76,6 +78,15 @@ class AgentOrchestrator:
         intent: Optional[ParsedIntent] = None,
         confirmed: bool = False
     ) -> Dict[str, Any]:
+        self._progress[plan.plan_id] = [
+            {"step_id": step.step_id, "status": "PENDING", "done": 0, "total": 0} for step in plan.steps
+        ]
+        try:
+            return self._execute(plan, intent, confirmed)
+        finally:
+            del self._progress[plan.plan_id]
+
+    def _execute(self, plan: ExecutionPlan, intent: Optional[ParsedIntent], confirmed: bool) -> Dict[str, Any]:
         """
         Executes a planned workflow step-by-step with verification and progress reporting.
         A step for single files runs once for every matching file.
@@ -90,7 +101,7 @@ class AgentOrchestrator:
                 "summary": plan.summary,
                 "files": plan.files,
                 "destructive_steps": [s.model_dump() for s in plan.steps if s.is_destructive],
-                "message": "Destructive operations (delete/move) require user confirmation before execution."
+                "message": MESSAGES["CONFIRMATION_REQUIRED"].text
             }
 
         step_results: List[Dict[str, Any]] = []
@@ -99,12 +110,12 @@ class AgentOrchestrator:
         files_used = False
         last_outputs: List[str] = []
 
-        for step in plan.steps:
-            step.status = "RUNNING"
+        for step, progress in zip(plan.steps, self._progress[plan.plan_id]):
+            step.status = progress["status"] = "RUNNING"
             files_used = files_used or self._uses_files(step)
             try:
                 if self._runs_per_file(step):
-                    result = self._run_for_each(step, items, confirmed, texts)
+                    result = self._run_for_each(step, items, confirmed, texts, progress)
                     outputs = [path for item in items if not item.error for path in item.outputs]
                 else:
                     result = tool_registry.dispatch(step.tool_name, self._fill_lists(step, items), confirmed)
@@ -114,7 +125,8 @@ class AgentOrchestrator:
                     elif self._uses_files(step):
                         items = [WorkItem(Path(path).name, [path], [path]) for path in outputs]
                 last_outputs = outputs
-                step.status = "COMPLETED"
+                self.created.update(outputs)
+                step.status = progress["status"] = "COMPLETED"
                 step_results.append({
                     "step_id": step.step_id,
                     "tool": step.tool_name,
@@ -127,21 +139,21 @@ class AgentOrchestrator:
                 })
 
             except Exception as e:
-                step.status = "FAILED"
-                diag = ErrorClassifier.classify(e)
+                step.status = progress["status"] = "FAILED"
                 step_results.append({
                     "step_id": step.step_id,
                     "tool": step.tool_name,
                     "success": False,
-                    "error": str(e),
-                    "diagnostic": diag.model_dump()
+                    "error": text_of(e),
+                    "error_code": code_of(e)
                 })
                 # Abort further steps on failure
                 return {
                     "status": "FAILED",
                     "plan_id": plan.plan_id,
                     "failed_step": step.step_id,
-                    "error_report": diag.model_dump(),
+                    "error": text_of(e),
+                    "error_code": code_of(e),
                     "completed_steps": step_results,
                     **self._file_report(items if files_used else []),
                     "duration_ms": (time.time() - t0) * 1000
@@ -197,11 +209,12 @@ class AgentOrchestrator:
             if params.get(slot) != [SCAN_RESULTS]:
                 continue
             if not items:
-                raise ToolExecutionError(f"No candidate files found in directory to execute {step.tool_name}.")
+                raise ToolExecutionError(f"No candidate files found to execute {step.tool_name}.", "NO_MATCH")
             failed = [item.name for item in items if item.error]
             if failed:
                 raise ToolExecutionError(
-                    f"{step.tool_name} was not run because an earlier step failed for: {', '.join(failed)}."
+                    f"{step.tool_name} was not run because an earlier step failed.",
+                    "EARLIER_STEP_FAILED", files=", ".join(failed)
                 )
             params[slot] = [path for item in items for path in item.paths]
         return params
@@ -209,17 +222,18 @@ class AgentOrchestrator:
     # --- One step, many files ---
 
     def _run_for_each(
-        self, step: PlanStep, items: List[WorkItem], confirmed: bool, texts: List[Tuple[str, str]]
+        self, step: PlanStep, items: List[WorkItem], confirmed: bool, texts: List[Tuple[str, str]], progress: Dict[str, Any]
     ) -> ToolResult:
         """Runs the step for every item. One failure does not stop the others; raises when none succeeded."""
         ready = [item for item in items if not item.error]
         if not ready:
-            raise ToolExecutionError(f"No matching file found in directory to execute {step.tool_name}.")
+            raise ToolExecutionError(f"No matching file found to execute {step.tool_name}.", "NO_MATCH")
         if step.tool_name == "fs_rename_file" and sum(len(item.paths) for item in ready) > 1:
-            raise ToolExecutionError("One new name cannot be used for several files. Name the file to rename.")
+            raise ToolExecutionError("One new name cannot be used for several files.", "RENAME_MANY")
 
         taken: Set[str] = set()
         last_result: Optional[ToolResult] = None
+        progress["total"] = len(ready)
         for item in ready:
             outputs: List[str] = []
             try:
@@ -232,7 +246,8 @@ class AgentOrchestrator:
                 item.outputs = outputs
                 item.paths = outputs or item.paths
             except Exception as error:
-                item.fail(error)
+                item.error = error
+            progress["done"] += 1
 
         if all(item.error for item in ready):
             raise ready[0].error
@@ -250,12 +265,11 @@ class AgentOrchestrator:
                 params[slot] = self._free_name(target, slot, source.stem, taken)
 
         if step.tool_name in NEVER_REPLACE and Path(params["destination"]).exists():
-            raise ToolExecutionError(f"'{Path(params['destination']).name}' already exists in the destination folder.")
+            name = Path(params["destination"]).name
+            raise ToolExecutionError(f"'{name}' already exists in the destination folder.", "NAME_TAKEN", file=name)
         if step.tool_name == "pdf_reorder" and params.get("new_order") == [1]:
             # No order was given: reverse the pages
-            import pymupdf
-            with pymupdf.open(path) as document:
-                params["new_order"] = list(range(len(document), 0, -1))
+            params["new_order"] = list(range(PDFVerifier.require_readable(source), 0, -1))
         return params
 
     @staticmethod

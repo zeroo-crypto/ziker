@@ -14,8 +14,8 @@ from backend.app.core.exceptions import ToolExecutionError, VerificationError
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager
 from backend.app.engine.base import ToolResult
+from backend.app.engine.pdf.lock import one_at_a_time
 from backend.app.engine.pdf.verifier import PDFVerifier
-from backend.app.privacy.audit_logger import audit_logger
 
 COMMON_LIBREOFFICE_PATHS = [
     Path(r"C:\Program Files\LibreOffice\program\soffice.exe"),
@@ -74,6 +74,7 @@ class OfficeConverter:
         full_text = [para.text for para in doc.paragraphs if para.text.strip()]
         return "\n\n".join(full_text)
 
+    @one_at_a_time
     def _convert_docx_via_pymupdf(self, docx_path: Path, output_pdf: Path) -> int:
         """
         Pure-Python fallback converting DOCX to high-fidelity PDF via python-docx and PyMuPDF.
@@ -81,7 +82,10 @@ class OfficeConverter:
         """
         import pymupdf
 
-        doc = docx.Document(str(docx_path))
+        try:
+            doc = docx.Document(str(docx_path))
+        except Exception as error:
+            raise ToolExecutionError(f"'{docx_path.name}' is unreadable.", "WORD_UNREADABLE", file=docx_path.name) from error
         pdf = pymupdf.open()
         
         # A4 standard dimensions in points: 595 x 842
@@ -208,9 +212,14 @@ class OfficeConverter:
                 "--outdir", str(safe_out_dir),
                 str(safe_in)
             ]
-            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            try:
+                proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            except subprocess.TimeoutExpired as error:
+                raise ToolExecutionError("LibreOffice timed out.", "CONVERT_FAILED", file=safe_in.name) from error
             if proc.returncode != 0:
-                raise ToolExecutionError(f"LibreOffice conversion failed: {proc.stderr.decode('utf-8', errors='ignore')}")
+                raise ToolExecutionError(
+                    f"LibreOffice conversion failed: {proc.stderr.decode('utf-8', errors='ignore')}", "CONVERT_FAILED", file=safe_in.name
+                )
             readable, page_count = PDFVerifier.verify_readable(expected_pdf)
         elif safe_in.suffix.lower() == ".docx":
             # Native PyMuPDF converter
@@ -219,21 +228,14 @@ class OfficeConverter:
         else:
             raise ToolExecutionError(
                 f"Conversion of '{safe_in.suffix}' requires LibreOffice. "
-                "For native conversion without LibreOffice, please provide .docx format."
+                "For native conversion without LibreOffice, please provide .docx format.",
+                "LIBREOFFICE_NEEDED", extension=safe_in.suffix
             )
 
         if not readable:
             raise VerificationError("Converted PDF is unreadable or failed to generate.")
 
         duration_ms = (time.time() - t0) * 1000
-        audit_logger.log_operation(
-            tool_name="office_convert_to_pdf",
-            input_count=1,
-            output_count=1,
-            duration_ms=duration_ms,
-            success=True
-        )
-
         return ToolResult(
             success=True,
             tool_name="office_convert_to_pdf",

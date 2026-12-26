@@ -1,0 +1,79 @@
+"""
+T3: the page itself. One window, six pages, fifteen tools, nothing from the network (PRD 2, 3.1, 5.1)
+"""
+
+import re
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+STATIC = Path(__file__).parents[1] / "app" / "static"
+HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("app.js", "macos.js", "desktop.js")}
+CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
+EVERYTHING = {"index.html": HTML, "styles.css": CSS, **SCRIPTS}
+
+PAGES = {
+    "pages": ["merge", "split", "rotate", "reorder", "delete-pages", "extract-pages"],
+    "convert": ["compress", "pdf2img", "img2pdf", "ocr", "office"],
+    "content": ["watermark", "page-numbers", "metadata", "text"],
+}
+
+
+def test_each_tool_is_on_exactly_one_page():
+    found = re.findall(r'class="tool-btn" data-tool="([\w-]+)" data-category="(\w+)"', HTML)
+    assert len(found) == 15
+    assert {page: [tool for tool, on in found if on == page] for page in PAGES} == PAGES
+
+
+def test_there_is_one_window():
+    assert HTML.count('class="light ') == 3  # one set of red, yellow, green
+    assert HTML.count('class="dock"') == 1
+    shell = HTML[HTML.index('<div class="shell"'):HTML.index("</nav>")]
+    assert 'class="menubar"' in shell and 'class="dock"' in shell
+    for gone in ("wallpaper", 'class="window', "data-drag", "data-win=", "titlebar"):
+        assert gone not in HTML + CSS, gone
+    for gone in ("genie", "openWin", "closeWin", "minWin", "zoomWin"):
+        assert gone not in SCRIPTS["macos.js"], gone
+    assert re.search(r"\.dock\{[^}]*position:relative", CSS), "the bottom bar must be part of the page, not float over it"
+
+
+def test_six_pages_are_in_the_bottom_bar_and_the_menu():
+    order = ["pages", "convert", "content", "agent", "history", "system"]
+    assert re.findall(r'class="nav-tab dock-item" data-page="(\w+)"', HTML) == order
+    assert re.findall(r'data-cmd="page:(\w+)"><span>[^<]+</span><kbd>Ctrl\+(\d)</kbd>', HTML) == [(p, str(i)) for i, p in enumerate(order, 1)]
+    for shortcut in ("Ctrl+Tab", "Ctrl+K", "Ctrl+O", "Ctrl+Enter"):
+        assert f"<kbd>{shortcut}</kbd>" in HTML, shortcut
+
+
+@pytest.mark.parametrize("word", ["demo", "Synthetic", "Contoh PDF", "Architecture_Spec", "Master_Document"])
+def test_sample_documents_are_gone(word):
+    assert [name for name, text in EVERYTHING.items() if word.lower() in text.lower()] == []
+
+
+def test_nothing_is_loaded_from_the_network():
+    for name, text in EVERYTHING.items():
+        links = [url for url in re.findall(r"(?:https?:)?//[\w.-]+\.\w+[^\s\"')]*", text) if "www.w3.org" not in url]
+        assert links == [], name
+
+
+def test_only_inter_is_named_as_font():
+    assert not re.search(r"SF Pro|SF Mono|-apple-system|BlinkMac", CSS)
+
+
+def test_ids_are_unique_and_exist_for_the_script():
+    ids = Counter(re.findall(r'\bid="([^"]+)"', HTML))
+    assert [name for name, count in ids.items() if count > 1] == []
+    made_by_script = set(re.findall(r'id="([\w-]+)"', SCRIPTS["app.js"]))
+    for name, text in SCRIPTS.items():
+        used = set(re.findall(r'(?:byId|getElementById)\("([\w-]+)"\)', text))
+        assert used - set(ids) - made_by_script == set(), name
+
+
+def test_forms_start_empty():
+    names = re.findall(r'<input type="text" id="filename-[\w-]+"[^>]*>', HTML)
+    assert len(names) == 14 and not [tag for tag in names if "value=" in tag]
+    assert re.search(r'id="text-output" class="[^"]*hidden', HTML)
+    assert re.search(r'id="inspector-name">Belum ada file<', HTML)
+    assert len(re.findall(r'id="inspector-(?:pages|size|dim|text|title)">—<', HTML)) == 5

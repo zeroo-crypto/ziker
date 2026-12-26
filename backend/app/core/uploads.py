@@ -7,15 +7,18 @@ The name sent with an upload is only shown to the user. On disk every file gets 
 import re
 import shutil
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, FrozenSet
+from typing import Dict, FrozenSet, Iterator, Tuple
 
 from fastapi import UploadFile
 
 from backend.app.core.exceptions import ToolExecutionError
+from backend.app.core.messages import ApiError
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager
+from backend.app.privacy.audit_logger import Operation, audit_logger
 
 
 @dataclass(frozen=True)
@@ -37,31 +40,43 @@ class UploadWorkspace:
 
     def __init__(self):
         self._temp = TempFileManager()
-        self._names: Dict[str, str] = {}
+        self.names: Dict[str, str] = {}  # name on disk -> name to show
 
     def save(self, file: UploadFile, allowed: FrozenSet[str]) -> SavedUpload:
         original = re.split(r"[\\/]", file.filename or "")[-1]
         name = PathSanitizer.sanitize_filename(original)
         extension = Path(name).suffix.lower()
         if extension not in allowed:
-            accepted = ", ".join(sorted(allowed))
-            raise ToolExecutionError(f"Jenis berkas '{name}' tidak diterima di sini. Pilih berkas {accepted}.")
+            raise ToolExecutionError(
+                f"File type of '{name}' is not accepted.", "FILE_TYPE", file=name, accepted=", ".join(sorted(allowed))
+            )
         path = self.output(extension)
         with open(path, "wb") as target:
             shutil.copyfileobj(file.file, target)
-        self._names[path.name] = name
+        self.names[path.name] = name
         return SavedUpload(path, name)
 
     def output(self, extension: str = "") -> Path:
         """A new path for a result, or a folder when there is no extension."""
         return self._temp.temp_dir / f"{uuid.uuid4().hex}{extension}"
 
-    def explain(self, error: Exception) -> str:
-        """The error text with the user's file names in place of the server's."""
-        text = str(error)
-        for stored, name in self._names.items():
-            text = text.replace(stored, name)
-        return text
-
     def cleanup(self) -> None:
         self._temp.cleanup()
+
+
+@contextmanager
+def workspace() -> Iterator[UploadWorkspace]:
+    """A temporary folder. After an error it is deleted and the user gets a message; after success the caller deletes it."""
+    work = UploadWorkspace()
+    try:
+        yield work
+    except Exception as error:
+        work.cleanup()
+        raise ApiError(error, work.names) from error
+
+
+@contextmanager
+def upload_job(tool_name: str, input_count: int = 1) -> Iterator[Tuple[UploadWorkspace, Operation]]:
+    """A workspace whose outcome is written to the audit log."""
+    with workspace() as work, audit_logger.operation(tool_name, input_count) as operation:
+        yield work, operation

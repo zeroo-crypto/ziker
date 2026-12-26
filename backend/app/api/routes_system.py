@@ -2,12 +2,21 @@
 ZEROo Local Document Agent — System & Status Endpoints
 """
 
+from pathlib import Path
+from typing import Optional
+
+import pymupdf
 from fastapi import APIRouter
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
 from backend.app.core.config import settings
+from backend.app.core.exceptions import ToolExecutionError
+from backend.app.core.messages import ApiError, reason_of
+from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.engine.ocr.ocr_engine import ocr_engine
 from backend.app.engine.office.office_converter import office_converter
 from backend.app.privacy.audit_logger import audit_logger
-import pymupdf
 
 router = APIRouter(prefix="/api/system", tags=["System"])
 
@@ -38,14 +47,25 @@ def get_system_health():
 @router.get("/history")
 def get_audit_history(limit: int = 50):
     """
-    Returns zero-content operational history.
+    Returns zero-content operational history. A failed operation also carries the reason in words.
     """
     return {
-        "records": audit_logger.get_recent_history(limit=limit)
+        "records": [
+            {**record, "reason": None if record.get("success") else reason_of(record.get("error_code"))}
+            for record in audit_logger.get_recent_history(limit=limit)
+        ]
     }
 
-from pathlib import Path
-from pydantic import BaseModel
+@router.delete("/history")
+def clear_audit_history():
+    """
+    Deletes the audit log. The page asks the user for confirmation first (ADR-003).
+    """
+    try:
+        audit_logger.clear()
+    except OSError as error:
+        raise ApiError(ToolExecutionError(str(error), "FILE_IN_USE", file=audit_logger.log_file.name)) from error
+    return {"records": []}
 
 class AllowRootRequest(BaseModel):
     path: str
@@ -65,11 +85,6 @@ def add_allowed_root_endpoint(req: AllowRootRequest):
         "allowed_roots": [str(r) for r in settings.ALLOWED_ROOTS]
     }
 
-from typing import Optional
-from fastapi import HTTPException
-from fastapi.responses import FileResponse
-from backend.app.core.path_sanitizer import PathSanitizer
-
 @router.get("/download-file")
 def download_system_file(path: str, filename: Optional[str] = None):
     """
@@ -78,12 +93,7 @@ def download_system_file(path: str, filename: Optional[str] = None):
     try:
         safe_path = PathSanitizer.validate_safe_path(Path(path), must_exist=True)
         if not safe_path.is_file():
-            raise HTTPException(status_code=400, detail="Target path is not a file.")
-        out_filename = filename or safe_path.name
-        return FileResponse(
-            str(safe_path),
-            filename=out_filename
-        )
+            raise ToolExecutionError("Target path is not a file.", "FILE_MISSING", file=safe_path.name)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
+        raise ApiError(e) from e
+    return FileResponse(str(safe_path), filename=filename or safe_path.name)

@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 from typing import Dict, List, Tuple
 import pymupdf
-from backend.app.core.exceptions import VerificationError
+from backend.app.core.exceptions import ToolExecutionError, VerificationError
+from backend.app.engine.pdf.lock import one_at_a_time
 
 class PDFVerifier:
     """
@@ -14,6 +15,7 @@ class PDFVerifier:
     """
 
     @classmethod
+    @one_at_a_time
     def verify_readable(cls, pdf_path: Path) -> Tuple[bool, int]:
         """
         Verifies that a PDF file exists, has valid header, and can be parsed by PyMuPDF.
@@ -39,6 +41,23 @@ class PDFVerifier:
             return (not needs_pass and page_count > 0), page_count
         except Exception:
             return False, 0
+
+    @classmethod
+    @one_at_a_time
+    def require_readable(cls, pdf_path: Path) -> int:
+        """Returns the page count of a PDF that can be processed, or raises an error that says why it cannot."""
+        readable, page_count = cls.verify_readable(pdf_path)
+        if readable:
+            return page_count
+        try:
+            with pymupdf.open(str(pdf_path), filetype="pdf") as doc:
+                locked = bool(doc.needs_pass)
+        except Exception:
+            locked = False
+        raise ToolExecutionError(
+            f"'{pdf_path.name}' is {'locked' if locked else 'unreadable'}.",
+            "PDF_LOCKED" if locked else "PDF_UNREADABLE", file=pdf_path.name
+        )
 
     @classmethod
     def verify_merge(cls, input_paths: List[Path], output_path: Path) -> bool:

@@ -5,6 +5,8 @@ Pasangan dari `docs/PRD_APP_DESKTOP.md`. Setiap animasi punya kode. Sebuah kode 
 Kolom **Status** menunjukkan keadaan kode saat audit 26 Desember 2026:
 **Ada** = sudah sesuai. **Ubah** = ada, tetapi perlu disempurnakan. **Baru** = belum ada.
 
+> Sejak T3 aplikasi tidak punya wallpaper (PRD KT2). Bagian wallpaper pada L1, L4, dan W8 tidak berlaku dan disesuaikan di T4.
+
 ## 1. Tiga jenis gerakan
 
 | Jenis | Dipakai saat | Rasa |

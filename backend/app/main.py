@@ -2,23 +2,31 @@
 ZEROo Local Document Agent — FastAPI Main Application
 """
 
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from backend.app.api.routes_agent import router as agent_router
 from backend.app.api.routes_system import router as system_router
 from backend.app.api.routes_toolbox import router as toolbox_router
 from backend.app.core.config import settings
-from backend.app.core.exceptions import (
-    PathSecurityViolation,
-    PermissionDeniedError,
-    PrivacyViolationError,
-    ToolExecutionError,
-    VerificationError,
-)
+from backend.app.core.messages import ApiError
 from backend.app.core.session_guard import SessionGuard, page_with_token
+from backend.app.core.temp_manager import TempFileManager
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    TempFileManager.remove_stale(settings.temp_dir_path)
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.APP_NAME,
     version=settings.VERSION,
     description="Privacy-first local document toolbox and AI agent orchestrator."
@@ -27,31 +35,14 @@ app = FastAPI(
 # No CORS headers on purpose: only the page of this server may read its responses.
 app.add_middleware(SessionGuard)
 
-# Exception handlers
-@app.exception_handler(PathSecurityViolation)
-async def path_security_handler(request: Request, exc: PathSecurityViolation):
-    return JSONResponse(
-        status_code=403,
-        content={"error": "SECURITY_VIOLATION", "detail": str(exc)}
-    )
+@app.exception_handler(ApiError)
+async def api_error_handler(request: Request, error: ApiError):
+    return JSONResponse({"error": error.code, "detail": error.detail}, error.status_code)
 
-@app.exception_handler(PermissionDeniedError)
-async def permission_denied_handler(request: Request, exc: PermissionDeniedError):
-    return JSONResponse(
-        status_code=403,
-        content={"error": "PERMISSION_DENIED", "detail": str(exc), "requires_confirmation": True}
-    )
-
-@app.exception_handler(PrivacyViolationError)
-async def privacy_violation_handler(request: Request, exc: PrivacyViolationError):
-    return JSONResponse(
-        status_code=403,
-        content={"error": "PRIVACY_VIOLATION", "detail": str(exc)}
-    )
-
-from pathlib import Path
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, error: RequestValidationError):
+    detail = "Isian belum lengkap atau tidak sesuai. Periksa lagi, lalu coba sekali lagi."
+    return JSONResponse({"error": "INVALID_INPUT", "detail": detail}, 422)
 
 static_dir = Path(__file__).parent / "static"
 if static_dir.exists():

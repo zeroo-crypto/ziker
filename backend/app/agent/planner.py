@@ -2,6 +2,7 @@
 ZEROo Local Document Agent — Execution Plan Generator & DAG Validator
 """
 
+import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -10,6 +11,7 @@ from pydantic import BaseModel, Field
 from backend.app.agent.intent_parser import ParsedIntent
 from backend.app.agent.tool_registry import tool_registry
 from backend.app.core.file_types import IMAGES, OFFICE, PDF
+from backend.app.engine.pdf.pymupdf_engine import DEFAULT_NUMBER_FORMAT, DEFAULT_WATERMARK
 from backend.app.engine.base import ActionClass
 
 # Slots the orchestrator fills in while the plan runs.
@@ -51,10 +53,14 @@ class ExecutionPlanner:
         here = intent.source_dir in (None, "", ".")
         src_dir = source_dir_default if here else cls._inside(source_dir_default, intent.source_dir)
         targets = [cls._inside(src_dir, f) for f in intent.target_files]
-        which = ", ".join(f"'{Path(f).name}'" for f in targets) or "every matching file"
+        which = ", ".join(f"“{Path(f).name}”" for f in targets) or "setiap berkas"
         dest = cls._inside(src_dir, intent.output_destination) if intent.output_destination else None
         dest_is_file = bool(dest) and Path(dest).suffix.lower() in PDF | IMAGES | OFFICE
         out_dir_for_files = src_dir if dest_is_file or not dest else dest
+
+        def shown(path: str) -> str:
+            """A path as the user reads it, without the slots."""
+            return "folder ini" if path == "." else "“" + re.sub(r"\$(FILENAME|BASENAME)", "(nama asli)", path) + "”"
 
         def output(name: str, is_last: bool = True) -> str:
             """Where a step saves its PDF: the place the user asked for, else the working folder."""
@@ -73,7 +79,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="fs_list_dir",
                 params={"dir_path": src_dir, "recursive": False},
-                description=f"Scan directory '{src_dir}' for matching documents.",
+                description=f"Cari dokumen yang cocok di {shown(src_dir)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -92,7 +98,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_merge",
                         params={"file_paths": targets if targets and idx == 0 else [SCAN_RESULTS], "output_path": merged_dest},
-                        description="Merge all sorted input PDFs into a single document.",
+                        description="Gabungkan semua PDF menjadi satu dokumen.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -105,33 +111,33 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_compress",
                         params={"file_path": EACH_FILE, "output_path": compressed_dest, "quality": "medium"},
-                        description=f"Compress document to '{compressed_dest}'.",
+                        description=f"Kompres dokumen, simpan sebagai {shown(compressed_dest)}.",
                         is_destructive=False
                     ))
                     step_counter += 1
 
                 elif op == "watermark":
-                    wm_text = intent.operation_params.get("watermark_text", "CONFIDENTIAL")
+                    wm_text = intent.operation_params.get("watermark_text", DEFAULT_WATERMARK)
                     out_pdf = output("watermarked_$FILENAME.pdf", is_last)
 
                     steps.append(PlanStep(
                         step_id=step_counter,
                         tool_name="pdf_watermark",
                         params={"file_path": EACH_FILE, "output_path": out_pdf, "text": wm_text},
-                        description=f"Apply watermark stamp '{wm_text}' to document.",
+                        description=f"Beri watermark “{wm_text}” ke {which}.",
                         is_destructive=False
                     ))
                     step_counter += 1
 
                 elif op == "page_numbers":
-                    fmt = intent.operation_params.get("format_str", "Page {page} of {total}")
+                    fmt = intent.operation_params.get("format_str", DEFAULT_NUMBER_FORMAT)
                     out_pdf = output("numbered_$FILENAME.pdf", is_last)
 
                     steps.append(PlanStep(
                         step_id=step_counter,
                         tool_name="pdf_page_numbers",
                         params={"file_path": EACH_FILE, "output_path": out_pdf, "format_str": fmt},
-                        description="Add page numbers to document.",
+                        description=f"Beri nomor halaman ke {which}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -144,7 +150,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_rotate",
                         params={"file_path": EACH_FILE, "output_path": out_pdf, "degrees": deg},
-                        description=f"Rotate document by {deg} degrees.",
+                        description=f"Putar {which} sebesar {deg} derajat.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -155,7 +161,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="office_convert_to_pdf",
                         params={"input_path": EACH_FILE, "output_dir": out_dir},
-                        description=f"Convert Office document to PDF.",
+                        description=f"Ubah {which} menjadi PDF.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -166,7 +172,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="ocr_document",
                         params={"input_path": EACH_FILE, "output_path": out_pdf, "language": "eng+ind"},
-                        description="Apply local OCR to generate searchable PDF.",
+                        description=f"Kenali teks {which} dengan OCR.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -177,7 +183,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_split",
                         params={"file_path": EACH_FILE, "output_dir": out_dir, "ranges": intent.operation_params.get("ranges")},
-                        description=f"Split document into '{out_dir}'.",
+                        description=f"Pisahkan {which} ke folder {shown(out_dir)}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -188,7 +194,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_to_images",
                         params={"file_path": EACH_FILE, "output_dir": out_dir, "dpi": 150},
-                        description=f"Render pages to PNG images in '{out_dir}'.",
+                        description=f"Ubah halaman {which} menjadi gambar PNG di folder {shown(out_dir)}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -201,7 +207,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_delete_pages",
                         params={"file_path": EACH_FILE, "output_path": out_pdf, "pages_to_delete": pages_to_del},
-                        description=f"Delete pages {pages_to_del} from document.",
+                        description=f"Hapus halaman {', '.join(map(str, pages_to_del))} dari {which}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -214,7 +220,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_extract_pages",
                         params={"file_path": EACH_FILE, "output_path": out_pdf, "pages_to_extract": pages_to_ext},
-                        description=f"Extract pages {pages_to_ext} from document.",
+                        description=f"Ambil halaman {', '.join(map(str, pages_to_ext))} dari {which}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -225,7 +231,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="fs_safe_move",
                         params={"source": EACH_FILE, "destination": to, "allow_destructive": False},
-                        description=f"Move document to '{to}'.",
+                        description=f"Pindahkan {which} ke {shown(to)}.",
                         is_destructive=True
                     ))
                     step_counter += 1
@@ -236,7 +242,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="fs_safe_copy",
                         params={"source": EACH_FILE, "destination": to},
-                        description=f"Copy document to '{to}'.",
+                        description=f"Salin {which} ke {shown(to)}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -246,7 +252,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="pdf_extract_text",
                         params={"file_path": EACH_FILE},
-                        description=f"Extract text layer from {which}.",
+                        description=f"Ambil teks dari {which}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -257,7 +263,7 @@ class ExecutionPlanner:
                         step_id=step_counter,
                         tool_name="fs_search_files",
                         params={"dir_path": src_dir, "pattern": pat, "recursive": True},
-                        description=f"Search files matching '{pat}' in '{src_dir}'.",
+                        description=f"Cari berkas “{pat}” di {shown(src_dir)}.",
                         is_destructive=False
                     ))
                     step_counter += 1
@@ -265,7 +271,7 @@ class ExecutionPlanner:
         # Scenario B: Batch Compress (e.g. all files > 20MB)
         elif "compress" in intent.pipeline_operations and "merge" not in intent.pipeline_operations:
             out_folder = out_dir_for_files if dest and not dest_is_file else f"{src_dir}/Compressed"
-            target_desc = f"files > {intent.min_size_mb}MB" if intent.min_size_mb else "target files"
+            larger = f" yang lebih dari {intent.min_size_mb:g} MB" if intent.min_size_mb else ""
             steps.append(PlanStep(
                 step_id=step_counter,
                 tool_name="pdf_compress",
@@ -274,7 +280,7 @@ class ExecutionPlanner:
                     "output_path": dest if dest_is_file else f"{out_folder}/$FILENAME_compressed.pdf",
                     "quality": "medium"
                 },
-                description=f"Batch compress {target_desc} into '{out_folder}'.",
+                description=f"Kompres {which}{larger}, simpan di folder {shown(out_folder)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -286,20 +292,20 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_merge",
                 params={"file_paths": targets or [SCAN_RESULTS], "output_path": out_pdf},
-                description=f"Merge PDFs into '{out_pdf}'.",
+                description=f"Gabungkan semua PDF menjadi {shown(out_pdf)}.",
                 is_destructive=False
             ))
             step_counter += 1
 
         # Scenario D: Watermark
         elif intent.intent_type == "WATERMARK":
-            wm_text = intent.operation_params.get("watermark_text", "CONFIDENTIAL")
+            wm_text = intent.operation_params.get("watermark_text", DEFAULT_WATERMARK)
             out_pdf = output("watermarked_$FILENAME.pdf")
             steps.append(PlanStep(
                 step_id=step_counter,
                 tool_name="pdf_watermark",
                 params={"file_path": EACH_FILE, "output_path": out_pdf, "text": wm_text},
-                description=f"Apply watermark stamp '{wm_text}' to document.",
+                description=f"Beri watermark “{wm_text}” ke {which}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -310,7 +316,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_extract_text",
                 params={"file_path": EACH_FILE},
-                description=f"Extract text layer from {which}.",
+                description=f"Ambil teks dari {which}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -322,7 +328,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_split",
                 params={"file_path": EACH_FILE, "output_dir": out_dir, "ranges": intent.operation_params.get("ranges")},
-                description=f"Split document {which} into '{out_dir}'.",
+                description=f"Pisahkan {which} ke folder {shown(out_dir)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -335,7 +341,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_rotate",
                 params={"file_path": EACH_FILE, "output_path": out_pdf, "degrees": deg},
-                description=f"Rotate {which} by {deg} degrees.",
+                description=f"Putar {which} sebesar {deg} derajat.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -347,7 +353,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_page_numbers",
                 params={"file_path": EACH_FILE, "output_path": out_pdf},
-                description=f"Add page numbering to {which}.",
+                description=f"Beri nomor halaman ke {which}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -359,7 +365,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="ocr_document",
                 params={"input_path": EACH_FILE, "output_path": out_pdf, "language": "eng+ind"},
-                description=f"Apply local OCR to generate searchable PDF from {which}.",
+                description=f"Kenali teks {which} dengan OCR.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -371,7 +377,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="office_convert_to_pdf",
                 params={"input_path": EACH_FILE, "output_dir": out_dir},
-                description=f"Convert Office document {which} to PDF in '{out_dir}'.",
+                description=f"Ubah {which} menjadi PDF di {shown(out_dir)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -385,7 +391,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_delete_pages",
                 params={"file_path": EACH_FILE, "output_path": out_pdf, "pages_to_delete": pages_to_del},
-                description=f"Delete pages {pages_to_del} from {which}.",
+                description=f"Hapus halaman {', '.join(map(str, pages_to_del))} dari {which}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -399,7 +405,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_extract_pages",
                 params={"file_path": EACH_FILE, "output_path": out_pdf, "pages_to_extract": pages_to_ext},
-                description=f"Extract pages {pages_to_ext} from {which} into '{out_pdf}'.",
+                description=f"Ambil halaman {', '.join(map(str, pages_to_ext))} dari {which}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -411,7 +417,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_reorder",
                 params={"file_path": EACH_FILE, "output_path": out_pdf, "new_order": [1]},
-                description=f"Reorder pages of {which}.",
+                description=f"Susun ulang halaman {which} dari belakang ke depan.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -423,7 +429,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="pdf_to_images",
                 params={"file_path": EACH_FILE, "output_dir": out_dir, "dpi": 150},
-                description=f"Render pages of {which} to PNG images in '{out_dir}'.",
+                description=f"Ubah halaman {which} menjadi gambar PNG di folder {shown(out_dir)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -435,7 +441,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="images_to_pdf",
                 params={"image_paths": targets or [SCAN_RESULTS], "output_path": out_pdf},
-                description=f"Assemble images into PDF '{out_pdf}'.",
+                description=f"Gabungkan gambar menjadi {shown(out_pdf)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -447,7 +453,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="fs_search_files",
                 params={"dir_path": src_dir, "pattern": pattern, "recursive": True},
-                description=f"Search for files matching '{pattern}' in '{src_dir}'.",
+                description=f"Cari berkas “{pattern}” di {shown(src_dir)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -459,7 +465,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="fs_create_dir",
                 params={"dir_path": dir_to_make},
-                description=f"Create directory '{dir_to_make}'.",
+                description=f"Buat folder {shown(dir_to_make)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -471,7 +477,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="fs_rename_file",
                 params={"source": EACH_FILE, "new_name": new_n, "allow_destructive": False},
-                description=f"Rename {which} to '{new_n}'.",
+                description=f"Ganti nama {which} menjadi “{new_n}”.",
                 is_destructive=True
             ))
             step_counter += 1
@@ -482,7 +488,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="fs_safe_recycle",
                 params={"target": EACH_FILE, "allow_destructive": False},
-                description=f"Move {which} safely to system Recycle Bin.",
+                description=f"Pindahkan {which} ke Recycle Bin.",
                 is_destructive=True
             ))
             step_counter += 1
@@ -494,7 +500,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="fs_safe_move",
                 params={"source": EACH_FILE, "destination": to, "allow_destructive": False},
-                description=f"Move {which} to '{to}'.",
+                description=f"Pindahkan {which} ke {shown(to)}.",
                 is_destructive=True
             ))
             step_counter += 1
@@ -506,7 +512,7 @@ class ExecutionPlanner:
                 step_id=step_counter,
                 tool_name="fs_safe_copy",
                 params={"source": EACH_FILE, "destination": to},
-                description=f"Copy {which} to '{to}'.",
+                description=f"Salin {which} ke {shown(to)}.",
                 is_destructive=False
             ))
             step_counter += 1
@@ -529,9 +535,9 @@ class ExecutionPlanner:
                 step.is_destructive = True
                 destructive_count += 1
 
-        summary = prompt_summary or "Custom Document Workflow Plan"
+        summary = prompt_summary or "Rencana kerja"
         if not steps:
-            summary = f"Tidak dapat membuat rencana langkah otomatis untuk: '{prompt_summary}'. Periksa instruksi atau pilih salah satu contoh rekomendasi."
+            summary = f"Instruksi “{prompt_summary}” belum dikenali. Tulis dengan kata lain, atau pilih salah satu contoh perintah."
 
         return ExecutionPlan(
             summary=summary,

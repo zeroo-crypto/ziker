@@ -46,7 +46,7 @@ Pekerjaan ini punya empat bagian:
 | Kode | Keputusan | Alasan |
 |---|---|---|
 | KT1 | **pywebview** sebagai jendela, **PyInstaller** mode *onedir* sebagai pembungkus, **Inno Setup** sebagai pemasang | Backend sudah Python. Tidak perlu menambah Rust atau proses pendamping. Menutup OPEN DECISION 01 (Opsi A). |
-| KT2 | **Satu jendela dengan enam halaman.** Tidak ada jendela di dalam jendela. Wallpaper, bilah menu, dan Dock tetap ada. Dock berpindah halaman | Keputusan pengguna, 26 Desember 2026. |
+| KT2 | **Satu jendela dengan enam halaman.** Tidak ada jendela di dalam jendela, tidak ada wallpaper, dan tidak ada panel mengambang. Isi memenuhi jendela. Bilah bawah berada **di dalam** jendela, menempel di tepi bawahnya, dan berpindah halaman | Keputusan pengguna, 26 Desember 2026, diperjelas saat rancangan T3 disetujui: satu jendela, satu set tombol, dan sekali kecilkan semuanya hilang. |
 | KT3 | Jendela **tanpa bingkai Windows**. Bilah menu menjadi bilah judul: tombol merah, kuning, hijau di ujung kirinya mengendalikan jendela aplikasi, dan area kosongnya untuk menggeser | Hanya ada satu set tombol jendela, jadi tidak membingungkan. |
 | KT4 | FastAPI tetap dipakai di `127.0.0.1` dengan **port acak** dan **token sesi** | API dan tes tidak perlu ditulis ulang, sekaligus menutup celah B1. |
 | KT5 | Data aplikasi di `%LOCALAPPDATA%\ZEROo\PDFAgent\` | Folder pemasangan sering tidak bisa ditulis, dan log tidak lagi tercampur dengan kode. |
@@ -69,12 +69,12 @@ Tambahkan KT1 sampai KT5 ke `docs/DECISIONS.md` sebagai ADR baru setelah T1 lolo
 ```
 ┌──────────────────────────────────────────────────────┐
 │ ● ● ●  Halaman PDF  File Tampilan Alat Halaman   jam │  bilah menu = bilah judul
-│ ┌──────────┬──────────────────────────┬────────────┐ │
-│ │ alat di  │                          │            │ │
-│ │ halaman  │      alat yang dipilih   │ inspektor  │ │  satu panel, isinya
-│ │ ini      │                          │            │ │  berganti per halaman
-│ └──────────┴──────────────────────────┴────────────┘ │
-│           [1] [2] [3] | [4] [5] [6] | [cari]         │  Dock
+├───────────┬──────────────────────────┬───────────────┤
+│ alat di   │                          │               │
+│ halaman   │      alat yang dipilih   │   inspektor   │  isi, berganti
+│ ini       │                          │               │  per halaman
+├───────────┴──────────────────────────┴───────────────┤
+│         [1] [2] [3] [4] [5] [6] | [cari]             │  bilah bawah (Dock)
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -115,10 +115,10 @@ backend/app/static/
 | Fungsi | Perilaku |
 |---|---|
 | `save_result(result_id, name)` | Membuka dialog Simpan. Menyalin hasil secara atomik. Mengembalikan `{status: "saved"/"canceled"/"error", path, message}`. |
-| `reveal(result_id)` | Menampilkan berkas yang sudah disimpan di File Explorer. Hanya untuk berkas yang disimpan pada sesi ini. |
+| `reveal(key)` | Menampilkan berkas di File Explorer. Hanya untuk berkas yang disimpan (`result_id`) atau dibuat agen (lokasinya) pada sesi ini. |
 | `pick_folder()` | Dialog pilih folder untuk agen. Folder yang dipilih ditambahkan ke daftar izin sesi. |
 | `window_minimize()`, `window_toggle_max()`, `window_close()` | Dipanggil oleh tombol kuning, hijau, dan merah. |
-| `get_setting(key)`, `set_setting(key, value)` | Hanya `theme`, `dock_magnify`, `layout`, `motion`, dan ukuran jendela. |
+| `set_setting(key, value)` | Hanya `theme`, `dock_magnify`, `layout`, `page`, dan nanti `motion` (T4). Halaman menerima nilainya lewat alamat saat dibuka, jadi `get_setting` tidak diperlukan. Ukuran jendela disimpan oleh `main.py`. |
 
 Pada mode aplikasi, permintaan membawa header `X-ZEROO-App: 1`. Alat yang menghasilkan berkas membalas JSON `{result_id, filename, size_bytes, metrics}` dan menahan hasilnya di folder sementara. Tanpa header itu, respons tetap berupa berkas seperti sekarang, sehingga versi web dan tes lama tidak rusak. Hasil dihapus setelah disimpan, dibatalkan, atau aplikasi ditutup.
 
@@ -127,7 +127,7 @@ Pada mode aplikasi, permintaan membawa header `X-ZEROO-App: 1`. Alat yang mengha
 | Kode | Kebutuhan | Selesai jika |
 |---|---|---|
 | R1 | Klik dua kali membuka aplikasi tanpa jendela terminal | Tidak ada konsol yang berkedip pada build rilis |
-| R2 | Layar pembuka memakai wallpaper, lalu isi muncul (MOTION L1) | Tidak ada layar putih |
+| R2 | Layar pembuka memakai warna bilah menu sesuai tema, lalu isi muncul (MOTION L1) | Tidak ada layar putih |
 | R3 | Hanya satu aplikasi berjalan | Membuka lagi memunculkan jendela yang sudah ada |
 | R4 | Jendela bisa digeser, diubah ukurannya, diperkecil, dan dimaksimalkan | Klik dua kali bilah menu memaksimalkan. Ukuran terakhir diingat. Ukuran minimum 960 × 640 |
 | R5 | Tombol merah, kuning, hijau di kiri bilah menu menutup, mengecilkan, dan memaksimalkan jendela aplikasi | Mengecilkan memakai bilah tugas Windows. Punya nama yang terbaca pembaca layar |
@@ -228,7 +228,7 @@ Semua sudah dipastikan dari kode atau diuji langsung di browser dengan server ti
 | Bagian | Yang harus ada selain perbaikan di atas |
 |---|---|
 | Bilah menu | Tombol jendela, nama halaman aktif, menu dengan pintasan, jam. Menu Jendela diganti **Halaman** |
-| Dock | 7 ikon: enam halaman dan Cari alat. Titik menandai halaman aktif. Ikon Kotak Alat diganti tiga ikon baru bergaya sama: Halaman PDF (dua lembar), Konversi (dua panah melingkari lembar), Konten (lembar dengan pena) |
+| Dock | 7 ikon: enam halaman dan Cari alat. Latar dan nama berwarna menandai halaman aktif. Ikon Kotak Alat diganti tiga ikon baru bergaya sama: Halaman PDF (dua lembar), Konversi (dua panah melingkari lembar), Konten (lembar dengan pena) |
 | Halaman alat | Status berkas, kolom, dan hasil tersimpan per alat selama aplikasi terbuka |
 | Tombol jalankan | Lima keadaan: tidak aktif, siap, memproses, berhasil, gagal. Lebarnya tetap |
 | Hapus Halaman | Thumbnail halaman yang bisa dipilih, selaras dengan kolom nomor. Halaman terpilih meredup dan bertanda silang. Tidak boleh menghapus semua halaman |

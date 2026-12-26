@@ -60,10 +60,10 @@
 ---
 
 ### ADR-007: One Window with Six Pages (KT2)
-* **Status:** ACCEPTED (user decision, 26 December 2026), implemented in stage T3
+* **Status:** ACCEPTED (user decision, 26 December 2026), done in T3
 * **Context:** Windows inside a window give two sets of window buttons with different meanings.
-* **Decision:** The application has one window with six pages. Wallpaper, menu bar, and Dock stay; the Dock switches pages.
-* **Consequences:** Until T3, the inner windows of the web interface are still present.
+* **Decision:** The application has one window with six pages that fill it. There is no wallpaper and no floating panel. The menu bar is the top edge of the window and the Dock is a bar inside it, attached to the bottom edge; the Dock switches pages. The user refined this when approving the T3 design in `design/PDF-Agent-satu-jendela.figcraft`: one window, one set of window buttons, and minimizing once hides everything.
+* **Consequences:** The window logic in `macos.js` is gone. The web version has the same layout without window buttons. Animations L1, L4, and W8 in `docs/MOTION_SPEC.md` mention the wallpaper and must be adapted in T4.
 
 ---
 

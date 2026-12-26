@@ -13,8 +13,11 @@ from backend.app.core.exceptions import ToolExecutionError, VerificationError
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager
 from backend.app.engine.base import ActionClass, BaseDocumentTool, ToolResult
+from backend.app.engine.pdf.lock import one_at_a_time
 from backend.app.engine.pdf.verifier import PDFVerifier
-from backend.app.privacy.audit_logger import audit_logger
+
+DEFAULT_NUMBER_FORMAT = "Halaman {page} dari {total}"
+DEFAULT_WATERMARK = "RAHASIA"
 
 class PyMuPDFEngine:
     """
@@ -24,19 +27,18 @@ class PyMuPDFEngine:
     def __init__(self, temp_manager: Optional[TempFileManager] = None):
         self.temp_manager = temp_manager or TempFileManager()
 
+    @one_at_a_time
     def merge_pdfs(self, file_paths: List[Path], output_path: Path) -> ToolResult:
         """
         Merges multiple PDFs in exact listed order.
         """
         t0 = time.time()
         if not file_paths or len(file_paths) < 2:
-            raise ToolExecutionError("At least 2 PDF files are required for merging.")
+            raise ToolExecutionError("At least 2 PDF files are required for merging.", "FILES_TOO_FEW")
 
         # Pre-flight check
         for p in file_paths:
-            readable, count = PDFVerifier.verify_readable(p)
-            if not readable:
-                raise ToolExecutionError(f"Cannot merge: '{p.name}' is unreadable or not a valid PDF.")
+            PDFVerifier.require_readable(p)
 
         with self.temp_manager.atomic_write(output_path) as swap_out:
             merged_doc = pymupdf.open()
@@ -52,14 +54,6 @@ class PyMuPDFEngine:
         PDFVerifier.verify_merge(file_paths, output_path)
         duration_ms = (time.time() - t0) * 1000
 
-        audit_logger.log_operation(
-            tool_name="pdf_merge",
-            input_count=len(file_paths),
-            output_count=1,
-            duration_ms=duration_ms,
-            success=True
-        )
-
         return ToolResult(
             success=True,
             tool_name="pdf_merge",
@@ -68,6 +62,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, "input_files": len(file_paths)}
         )
 
+    @one_at_a_time
     def split_pdf(
         self,
         file_path: Path,
@@ -79,9 +74,7 @@ class PyMuPDFEngine:
         Ranges are 1-indexed inclusive tuples: [(1, 3), (4, 5)].
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot split: '{file_path.name}' is unreadable or corrupt.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         output_dir.mkdir(parents=True, exist_ok=True)
         doc = pymupdf.open(str(file_path))
@@ -96,7 +89,8 @@ class PyMuPDFEngine:
             for idx, (start_page, end_page) in enumerate(ranges, start=1):
                 if start_page < 1 or end_page > total_pages or start_page > end_page:
                     raise ToolExecutionError(
-                        f"Invalid split range ({start_page}, {end_page}) for {total_pages}-page document."
+                        f"Invalid split range ({start_page}, {end_page}) for {total_pages}-page document.",
+                        "RANGE_INVALID", start=start_page, end=end_page, total=total_pages
                     )
 
                 out_file = output_dir / f"{stem}_part{idx}_p{start_page}-{end_page}.pdf"
@@ -114,14 +108,6 @@ class PyMuPDFEngine:
             doc.close()
 
         duration_ms = (time.time() - t0) * 1000
-        audit_logger.log_operation(
-            tool_name="pdf_split",
-            input_count=1,
-            output_count=len(output_paths),
-            duration_ms=duration_ms,
-            success=True
-        )
-
         return ToolResult(
             success=True,
             tool_name="pdf_split",
@@ -130,6 +116,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, "parts_created": len(output_paths)}
         )
 
+    @one_at_a_time
     def compress_pdf(
         self,
         file_path: Path,
@@ -141,9 +128,7 @@ class PyMuPDFEngine:
         If compressed size is greater than original, preserves original and alerts.
         """
         t0 = time.time()
-        readable, page_count = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot compress: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         doc = pymupdf.open(str(file_path))
         with self.temp_manager.atomic_write(output_path) as swap_out:
@@ -170,15 +155,6 @@ class PyMuPDFEngine:
             metrics["note"] = "Original was already optimal; preserved original."
 
         duration_ms = (time.time() - t0) * 1000
-        audit_logger.log_operation(
-            tool_name="pdf_compress",
-            input_count=1,
-            output_count=1,
-            duration_ms=duration_ms,
-            success=True,
-            extra_meta=metrics
-        )
-
         return ToolResult(
             success=True,
             tool_name="pdf_compress",
@@ -187,6 +163,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, **metrics}
         )
 
+    @one_at_a_time
     def rotate_pages(
         self,
         file_path: Path,
@@ -198,12 +175,10 @@ class PyMuPDFEngine:
         Rotates specified pages (1-indexed) or all pages by 90, 180, or 270 degrees.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot rotate: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         if degrees not in (90, 180, 270, -90, -180, -270):
-            raise ToolExecutionError(f"Invalid rotation angle: {degrees}. Must be multiple of 90.")
+            raise ToolExecutionError(f"Invalid rotation angle: {degrees}.", "ANGLE_INVALID", degrees=degrees)
 
         target_pages = set(pages) if pages else set(range(1, total_pages + 1))
 
@@ -220,14 +195,6 @@ class PyMuPDFEngine:
         PDFVerifier.verify_page_count(output_path, total_pages)
         duration_ms = (time.time() - t0) * 1000
 
-        audit_logger.log_operation(
-            tool_name="pdf_rotate",
-            input_count=1,
-            output_count=1,
-            duration_ms=duration_ms,
-            success=True
-        )
-
         return ToolResult(
             success=True,
             tool_name="pdf_rotate",
@@ -236,6 +203,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, "rotated_pages": len(target_pages)}
         )
 
+    @one_at_a_time
     def reorder_pages(
         self,
         file_path: Path,
@@ -246,13 +214,12 @@ class PyMuPDFEngine:
         Reorders pages according to 1-indexed list of page numbers.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot reorder: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         if len(new_order) != total_pages or set(new_order) != set(range(1, total_pages + 1)):
             raise ToolExecutionError(
-                f"New page order must be a complete permutation of 1 to {total_pages}."
+                f"New page order must be a complete permutation of 1 to {total_pages}.",
+                "ORDER_INCOMPLETE", total=total_pages
             )
 
         doc = pymupdf.open(str(file_path))
@@ -275,6 +242,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms}
         )
 
+    @one_at_a_time
     def delete_pages(
         self,
         file_path: Path,
@@ -285,20 +253,22 @@ class PyMuPDFEngine:
         Deletes specified 1-indexed pages from document.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot delete pages: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         del_set = set(pages_to_delete)
         if not del_set:
-            raise ToolExecutionError("No pages specified for deletion.")
+            raise ToolExecutionError("No pages specified for deletion.", "PAGES_MISSING")
 
         for p in del_set:
             if p < 1 or p > total_pages:
-                raise ToolExecutionError(f"Page {p} out of range [1, {total_pages}].")
+                raise ToolExecutionError(
+                    f"Page {p} out of range [1, {total_pages}].", "PAGE_OUT_OF_RANGE", page=p, total=total_pages
+                )
 
         if len(del_set) >= total_pages:
-            raise ToolExecutionError(f"Cannot delete all {total_pages} pages from document.")
+            raise ToolExecutionError(
+                f"Cannot delete all {total_pages} pages from document.", "PAGES_ALL_DELETED", total=total_pages
+            )
 
         keep_pages = [p - 1 for p in range(1, total_pages + 1) if p not in del_set]
 
@@ -321,6 +291,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, "remaining_pages": expected_count}
         )
 
+    @one_at_a_time
     def extract_pages(
         self,
         file_path: Path,
@@ -331,13 +302,16 @@ class PyMuPDFEngine:
         Extracts specific 1-indexed pages into a new PDF.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot extract pages: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
+
+        if not pages_to_extract:
+            raise ToolExecutionError("No pages specified for extraction.", "PAGES_MISSING")
 
         for p in pages_to_extract:
             if p < 1 or p > total_pages:
-                raise ToolExecutionError(f"Page {p} out of range [1, {total_pages}].")
+                raise ToolExecutionError(
+                    f"Page {p} out of range [1, {total_pages}].", "PAGE_OUT_OF_RANGE", page=p, total=total_pages
+                )
 
         doc = pymupdf.open(str(file_path))
         extract_indices = [p - 1 for p in pages_to_extract]
@@ -358,6 +332,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, "extracted_count": len(pages_to_extract)}
         )
 
+    @one_at_a_time
     def add_watermark(
         self,
         file_path: Path,
@@ -370,9 +345,7 @@ class PyMuPDFEngine:
         Adds a diagonal semi-transparent text watermark across all pages.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot watermark: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         doc = pymupdf.open(str(file_path))
         for page in doc:
@@ -402,26 +375,29 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms}
         )
 
+    @one_at_a_time
     def add_page_numbers(
         self,
         file_path: Path,
         output_path: Path,
-        format_str: str = "Page {page} of {total}"
+        format_str: str = DEFAULT_NUMBER_FORMAT
     ) -> ToolResult:
         """
         Adds bottom-centered page numbers across all pages.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot add page numbers: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
+
+        try:
+            labels = [format_str.format(page=number, total=total_pages) for number in range(1, total_pages + 1)]
+        except (KeyError, IndexError, ValueError, AttributeError):
+            raise ToolExecutionError(f"Unknown number format: {format_str}", "NUMBER_FORMAT", value=format_str)
 
         doc = pymupdf.open(str(file_path))
-        for idx, page in enumerate(doc, start=1):
-            text = format_str.format(page=idx, total=total_pages)
+        for page, text in zip(doc, labels):
             rect = page.rect
             # Bottom center position
-            point = pymupdf.Point(rect.width / 2 - 30, rect.height - 25)
+            point = pymupdf.Point((rect.width - pymupdf.get_text_length(text, fontsize=10)) / 2, rect.height - 25)
             page.insert_text(point, text, fontsize=10, color=(0.2, 0.2, 0.2))
 
         with self.temp_manager.atomic_write(output_path) as swap_out:
@@ -439,6 +415,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms}
         )
 
+    @one_at_a_time
     def manage_metadata(
         self,
         file_path: Path,
@@ -449,9 +426,7 @@ class PyMuPDFEngine:
         Updates document metadata fields (title, author, subject, keywords).
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot update metadata: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         doc = pymupdf.open(str(file_path))
         current_meta = doc.metadata or {}
@@ -473,6 +448,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms}
         )
 
+    @one_at_a_time
     def pdf_to_images(
         self,
         file_path: Path,
@@ -484,9 +460,7 @@ class PyMuPDFEngine:
         Renders every page of a PDF into high-quality images.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot render to images: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         output_dir.mkdir(parents=True, exist_ok=True)
         doc = pymupdf.open(str(file_path))
@@ -520,6 +494,7 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, "images_rendered": len(image_paths)}
         )
 
+    @one_at_a_time
     def images_to_pdf(
         self,
         image_paths: List[Path],
@@ -530,24 +505,29 @@ class PyMuPDFEngine:
         """
         t0 = time.time()
         if not image_paths:
-            raise ToolExecutionError("At least one image is required to build a PDF.")
+            raise ToolExecutionError("At least one image is required to build a PDF.", "FILE_MISSING")
 
         for img_path in image_paths:
             if not img_path.exists():
-                raise ToolExecutionError(f"Image '{img_path.name}' does not exist.")
+                raise ToolExecutionError(f"Image '{img_path.name}' does not exist.", "FILE_MISSING", file=img_path.name)
 
         with self.temp_manager.atomic_write(output_path) as swap_out:
             pdf_doc = pymupdf.open()
             for img_path in image_paths:
                 # Open with PIL to read dimensions and convert any format (including WebP) to clean image stream
-                with Image.open(img_path) as pil_img:
-                    # Convert palette or exotic modes to RGB / RGBA
-                    if pil_img.mode not in ("RGB", "RGBA"):
-                        pil_img = pil_img.convert("RGB")
-                    width, height = pil_img.size
-                    img_buffer = io.BytesIO()
-                    pil_img.save(img_buffer, format="PNG")
-                    img_bytes = img_buffer.getvalue()
+                try:
+                    with Image.open(img_path) as pil_img:
+                        # Convert palette or exotic modes to RGB / RGBA
+                        if pil_img.mode not in ("RGB", "RGBA"):
+                            pil_img = pil_img.convert("RGB")
+                        width, height = pil_img.size
+                        img_buffer = io.BytesIO()
+                        pil_img.save(img_buffer, format="PNG")
+                        img_bytes = img_buffer.getvalue()
+                except (OSError, ValueError, SyntaxError) as error:
+                    raise ToolExecutionError(
+                        f"Image '{img_path.name}' is unreadable.", "IMAGE_UNREADABLE", file=img_path.name
+                    ) from error
 
                 rect = pymupdf.Rect(0, 0, width, height)
                 page = pdf_doc.new_page(width=width, height=height)
@@ -567,14 +547,13 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms, "pages_created": len(image_paths)}
         )
 
+    @one_at_a_time
     def extract_text(self, file_path: Path) -> ToolResult:
         """
         Extracts clean plain text from native PDF text layer.
         """
         t0 = time.time()
-        readable, total_pages = PDFVerifier.verify_readable(file_path)
-        if not readable:
-            raise ToolExecutionError(f"Cannot extract text: '{file_path.name}' is unreadable.")
+        total_pages = PDFVerifier.require_readable(file_path)
 
         doc = pymupdf.open(str(file_path))
         extracted_pages: List[str] = []
