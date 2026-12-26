@@ -56,6 +56,11 @@ strong{font-weight:600}
 /* ---------- Menu bar ---------- */
 .menubar{position:fixed;inset:0 0 auto 0;height:28px;z-index:900;display:flex;justify-content:space-between;padding:0 10px;color:#fff;background:rgba(20,24,60,.20);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);font-size:13px;font-weight:500}
 .mb-left,.mb-right{display:flex;align-items:center;gap:2px}
+/* Aplikasi desktop: bilah menu menjadi bilah judul jendela */
+html:not([data-shell="app"]) .mb-lights{display:none}
+[data-shell="app"] .mb-lights{display:flex;padding:0 6px 0 4px}
+[data-shell="app"] .menubar{app-region:drag}
+[data-shell="app"] .menubar :is(button,.menu-pop){app-region:no-drag}
 .mb-logo{padding:0 9px}.logo{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .mb-app{font-weight:700;padding:0 9px}
 .menu{position:relative}

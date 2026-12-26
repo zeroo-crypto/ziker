@@ -1,0 +1,162 @@
+"""
+Tests for the desktop application parts that do not need a visible window
+"""
+
+import json
+import sys
+import urllib.request
+import uuid
+
+import pymupdf
+import pytest
+from fastapi.testclient import TestClient
+
+if sys.platform != "win32":
+    pytest.skip("Aplikasi desktop hanya untuk Windows", allow_module_level=True)
+pytest.importorskip("webview")
+
+from backend.app.main import app
+from desktop import main as desktop_main
+from desktop import paths
+from desktop.bridge import Bridge
+from desktop.server import HoldResults, LocalServer, ResultStore
+
+
+@pytest.fixture(autouse=True)
+def data_dir(tmp_path, monkeypatch):
+    folder = tmp_path / "data"
+    monkeypatch.setenv("PDF_AGENT_DATA_DIR", str(folder))
+    return folder
+
+
+@pytest.fixture
+def results(tmp_path):
+    return ResultStore(tmp_path / "held")
+
+
+class FakeWindow:
+    """Stands in for the Save dialog: answers with `chosen` and remembers what it was asked."""
+
+    def __init__(self, chosen):
+        self.chosen = chosen
+        self.asked = None
+
+    def create_file_dialog(self, dialog_type, **options):
+        self.asked = options
+        return self.chosen
+
+
+def make_bridge(results, chosen):
+    bridge = Bridge(results)
+    bridge._window = FakeWindow(chosen)
+    return bridge
+
+
+def hold(results, content=b"isi", filename="hasil.pdf"):
+    path = results.new_file()
+    path.write_bytes(content)
+    return results.add(path, filename), path
+
+
+def compress(client, headers):
+    document = pymupdf.open()
+    document.new_page()
+    return client.post(
+        "/api/toolbox/compress",
+        files={"file": ("uji.pdf", document.tobytes(), "application/pdf")},
+        data={"quality": "medium"},
+        headers=headers,
+    )
+
+
+def test_settings_are_merged_and_survive_a_damaged_file(data_dir):
+    paths.save_settings({"theme": "dark"})
+    paths.save_settings({"window": {"width": 1000}})
+    assert paths.load_settings() == {"theme": "dark", "window": {"width": 1000}}
+    (data_dir / "settings.json").write_text("{rusak", encoding="utf-8")
+    assert paths.load_settings() == {}
+
+
+def test_window_is_never_smaller_than_the_minimum():
+    small = desktop_main.window_size({"width": 10, "height": 10})
+    assert (small["width"], small["height"]) == small["min_size"]
+
+
+def test_only_the_first_instance_is_first():
+    name = f"Local\\ZEROo.Test.{uuid.uuid4().hex}"
+    first = desktop_main.SingleInstance(name)
+    second = desktop_main.SingleInstance(name)
+    assert first.is_first and not second.is_first
+
+
+def test_app_request_holds_the_file_and_returns_json(results):
+    response = compress(TestClient(HoldResults(app, results)), {"X-ZEROO-App": "1"})
+    body = response.json()
+    held = results.get(body["result_id"])
+    assert body["filename"].endswith(".pdf")
+    assert body["size_bytes"] == held.path.stat().st_size
+    assert held.path.read_bytes().startswith(b"%PDF")
+    assert "x-bytes-saved" in body["metrics"] and "x-bytes-saved" in response.headers
+
+
+def test_web_request_still_returns_the_file(results):
+    response = compress(TestClient(HoldResults(app, results)), {})
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF")
+
+
+def test_app_request_passes_errors_and_other_json_through(results):
+    client = TestClient(HoldResults(app, results))
+    failed = client.post(
+        "/api/toolbox/compress",
+        files={"file": ("uji.pdf", b"bukan pdf", "application/pdf")},
+        headers={"X-ZEROO-App": "1"},
+    )
+    assert failed.status_code >= 400 and "result_id" not in failed.text
+    assert "result_id" not in client.get("/api/system/health", headers={"X-ZEROO-App": "1"}).json()
+
+
+def test_save_copies_the_result_and_removes_the_held_file(results, tmp_path):
+    result_id, held = hold(results)
+    target = tmp_path / "laporan.pdf"
+    bridge = make_bridge(results, (str(target),))
+    answer = bridge.save_result(result_id, "laporan")
+    assert answer["status"] == "saved" and answer["path"] == str(target)
+    assert target.read_bytes() == b"isi"
+    assert bridge._window.asked["save_filename"] == "laporan.pdf"
+    assert not held.exists()
+
+
+def test_save_canceled_removes_the_held_file(results):
+    result_id, held = hold(results)
+    assert make_bridge(results, None).save_result(result_id, "a.pdf")["status"] == "canceled"
+    assert not held.exists()
+
+
+def test_failed_save_reports_an_error_and_keeps_the_result(results, tmp_path):
+    result_id, held = hold(results)
+    blocker = tmp_path / "bukan_folder"
+    blocker.write_text("berkas")
+    answer = make_bridge(results, (str(blocker / "a.pdf"),)).save_result(result_id, "a.pdf")
+    assert answer["status"] == "error" and answer["message"]
+    assert held.exists()
+
+
+def test_unknown_result_is_an_error(results):
+    assert make_bridge(results, None).save_result("tidak-ada", "a.pdf")["status"] == "error"
+
+
+def test_page_can_only_call_the_agreed_functions(results):
+    public = {name for name in dir(Bridge(results)) if not name.startswith("_")}
+    assert public == {"save_result", "window_minimize", "window_toggle_max", "window_close"}
+
+
+def test_local_server_uses_a_free_port_on_this_device_only():
+    server = LocalServer(app)
+    server.start()
+    try:
+        assert server.url.startswith("http://127.0.0.1:") and server.port != 8765
+        with urllib.request.urlopen(f"{server.url}/api/system/health", timeout=10) as response:
+            assert json.load(response)
+    finally:
+        server.stop()

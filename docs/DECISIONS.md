@@ -51,9 +51,49 @@
 
 ---
 
+### ADR-006: Windows Desktop Application with pywebview, PyInstaller, and Inno Setup (KT1)
+* **Status:** ACCEPTED (26 December 2026, after stage T1 passed on Windows 11)
+* **Context:** The backend is already Python. Tauri would add Rust and a sidecar process.
+* **Decision:** Use **pywebview** (WebView2) for the window, **PyInstaller** in *onedir* mode for packaging, and **Inno Setup** for the installer. Closes OPEN DECISION 01 with Option A.
+* **Consequences:** Requires the WebView2 runtime. The web version (`pdf agent`) keeps working. Packaging and the installer are not built yet.
+
+---
+
+### ADR-007: One Window with Six Pages (KT2)
+* **Status:** ACCEPTED (user decision, 26 December 2026), implemented in stage T3
+* **Context:** Windows inside a window give two sets of window buttons with different meanings.
+* **Decision:** The application has one window with six pages. Wallpaper, menu bar, and Dock stay; the Dock switches pages.
+* **Consequences:** Until T3, the inner windows of the web interface are still present.
+
+---
+
+### ADR-008: Window without the Windows Title Bar (KT3)
+* **Status:** ACCEPTED (26 December 2026)
+* **Context:** The menu bar must also be the title bar. The `frameless` option of pywebview 6.2 removes the native border, so the window can no longer be resized from its edges.
+* **Decision:** Keep the normal window styles and only give the title bar area to the page (`WM_NCCALCSIZE`, in `desktop/frame.py`). The menu bar is the drag area through `app-region: drag`; its red, yellow, and green buttons close, minimize, and maximize the application.
+* **Consequences:** Resizing and maximizing stay native. The top resize edge needs a small invisible child window, and the size must be protected from a WinForms correction when the window is restored. Files cannot be dropped on the empty area of the menu bar, because Windows treats it as a title bar.
+
+---
+
+### ADR-009: FastAPI on 127.0.0.1 with a Random Port and a Session Token (KT4)
+* **Status:** ACCEPTED (26 December 2026). Random port done in T1; session token follows in T2
+* **Context:** The API and its tests stay usable, but other local programs and web pages must not be able to call it.
+* **Decision:** The desktop application starts FastAPI in a thread on a free port chosen by Windows. Every `/api/*` request must carry a session token.
+* **Consequences:** Until T2 is finished the API has no token, so the application must not be distributed yet.
+
+---
+
+### ADR-010: Application Data in `%LOCALAPPDATA%\ZEROo\PDFAgent\` (KT5)
+* **Status:** ACCEPTED (26 December 2026)
+* **Context:** The installation folder is often read-only, and logs must not be mixed with source code.
+* **Decision:** Settings, the audit log, and temporary files of the desktop application are stored there (`desktop/paths.py`).
+* **Consequences:** The desktop application starts with an empty audit log. The old `zeroo_audit.jsonl` is not imported or deleted.
+
+---
 ## 2. OPEN DECISIONS (Marked for Explicit Clarification / Evaluation)
 
 ### [OPEN DECISION 01] Desktop Wrapper vs. Local Browser Workstation
+* **Status:** CLOSED on 26 December 2026, see ADR-006 (Option A).
 * **Issue:** How should the frontend be packaged and presented to the end user?
 * **Options:**
   1. **Option A (Tauri / PyWebView Desktop App):** Native window wrapper running the React frontend, spawning and controlling the local Python backend as a sidecar process. Gives a true standalone desktop app feeling with native OS menu and system tray.
