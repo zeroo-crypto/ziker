@@ -25,7 +25,9 @@
   Object.assign(byId("agent-working-dir"), { value: "", placeholder: "Belum dipilih" });
   byId("btn-pick-folder").addEventListener("click", async () => {
     const chosen = await (await bridge).pick_folder();
-    if (chosen.path) byId("agent-working-dir").value = chosen.path;
+    if (!chosen.path) return;
+    byId("agent-working-dir").value = chosen.path;
+    forgive("agent-working-dir");
   });
 
   // --- Dialog Simpan Windows (R7) ---

@@ -118,7 +118,7 @@ backend/app/static/
 | `reveal(key)` | Menampilkan berkas di File Explorer. Hanya untuk berkas yang disimpan (`result_id`) atau dibuat agen (lokasinya) pada sesi ini. |
 | `pick_folder()` | Dialog pilih folder untuk agen. Folder yang dipilih ditambahkan ke daftar izin sesi. |
 | `window_minimize()`, `window_toggle_max()`, `window_close()` | Dipanggil oleh tombol kuning, hijau, dan merah. |
-| `set_setting(key, value)` | Hanya `theme`, `dock_magnify`, `layout`, `page`, dan nanti `motion` (T4). Halaman menerima nilainya lewat alamat saat dibuka, jadi `get_setting` tidak diperlukan. Ukuran jendela disimpan oleh `main.py`. |
+| `set_setting(key, value)` | Hanya `theme`, `motion`, `dock_magnify`, `layout`, dan `page`. Halaman menerima nilainya lewat alamat saat dibuka, jadi `get_setting` tidak diperlukan. Ukuran jendela disimpan oleh `main.py`. |
 
 Pada mode aplikasi, permintaan membawa header `X-ZEROO-App: 1`. Alat yang menghasilkan berkas membalas JSON `{result_id, filename, size_bytes, metrics}` dan menahan hasilnya di folder sementara. Tanpa header itu, respons tetap berupa berkas seperti sekarang, sehingga versi web dan tes lama tidak rusak. Hasil dihapus setelah disimpan, dibatalkan, atau aplikasi ditutup.
 

@@ -10,9 +10,10 @@ import pytest
 
 STATIC = Path(__file__).parents[1] / "app" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
-SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("app.js", "macos.js", "desktop.js")}
+SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "macos.js", "desktop.js")}
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
-EVERYTHING = {"index.html": HTML, "styles.css": CSS, **SCRIPTS}
+MOTION_CSS = (STATIC / "motion.css").read_text(encoding="utf-8")
+EVERYTHING = {"index.html": HTML, "styles.css": CSS, "motion.css": MOTION_CSS, **SCRIPTS}
 
 PAGES = {
     "pages": ["merge", "split", "rotate", "reorder", "delete-pages", "extract-pages"],
@@ -74,6 +75,6 @@ def test_ids_are_unique_and_exist_for_the_script():
 def test_forms_start_empty():
     names = re.findall(r'<input type="text" id="filename-[\w-]+"[^>]*>', HTML)
     assert len(names) == 14 and not [tag for tag in names if "value=" in tag]
-    assert re.search(r'id="text-output" class="[^"]*hidden', HTML)
+    assert re.search(r'id="text-box" class="[^"]*hidden', HTML)
     assert re.search(r'id="inspector-name">Belum ada file<', HTML)
     assert len(re.findall(r'id="inspector-(?:pages|size|dim|text|title)">—<', HTML)) == 5

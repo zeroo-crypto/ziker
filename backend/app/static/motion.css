@@ -1,0 +1,289 @@
+/* ZEROo: semua gerak aplikasi. Kode di komentar (L1, W1, dan seterusnya) dijelaskan di docs/MOTION_SPEC.md.
+   Durasi dan kurva hanya ditulis di bagian Token. motion.js membaca nilainya dari sini. */
+
+/* ---------- Token ---------- */
+:root{
+  /* Ketuk */
+  --m-press:90ms;--m-release:240ms;
+  /* Geser */
+  --m-quick:140ms;--m-base:240ms;--m-slide:320ms;--m-window:380ms;
+  /* Santai */
+  --m-calm-in:420ms;--m-calm-out:560ms;--m-calm-delay:40ms;--m-glyph:600ms;--m-hand:900ms;
+  /* Satu keperluan */
+  --m-menu:80ms;--m-blink:60ms;--m-spot:100ms;--m-shake:320ms;--m-nudge:280ms;--m-paper:550ms;--m-toast:500ms;--m-toast-out:280ms;
+  /* Berulang */
+  --m-turn:900ms;--m-reload:700ms;--m-work:1000ms;--m-shimmer:1400ms;
+  /* Bertahan */
+  --m-hold:1200ms;--m-copied:1500ms;--m-patience:200ms;
+  /* Jeda antarbagian, dan lama paling panjang untuk satu urutan */
+  --m-gap-list:20ms;--m-gap-info:25ms;--m-gap-row:30ms;--m-gap-file:40ms;--m-gap-part:60ms;--m-sequence:300ms;
+  /* Pengganti saat gerak dikurangi */
+  --m-fade:120ms;
+
+  --e-out:cubic-bezier(.22,1,.36,1);
+  --e-in:cubic-bezier(.5,0,.75,0);
+  --e-inout:cubic-bezier(.65,0,.35,1);
+  --e-calm:cubic-bezier(.33,0,.2,1);
+  --e-spring:cubic-bezier(.34,1.3,.64,1);
+}
+/* Bagian 6: semua perpindahan menjadi pudar yang sama lamanya, tanpa jeda berurutan. */
+[data-motion="reduced"]{
+  --m-press:var(--m-fade);--m-release:var(--m-fade);--m-quick:var(--m-fade);--m-base:var(--m-fade);--m-slide:var(--m-fade);--m-window:var(--m-fade);
+  --m-calm-in:var(--m-fade);--m-calm-out:var(--m-fade);--m-calm-delay:0ms;
+  --m-menu:var(--m-fade);--m-spot:var(--m-fade);--m-paper:var(--m-fade);--m-toast:var(--m-fade);--m-toast-out:var(--m-fade);
+  --m-gap-list:0ms;--m-gap-info:0ms;--m-gap-row:0ms;--m-gap-file:0ms;--m-gap-part:0ms;
+}
+
+/* ---------- Keadaan yang dipakai motion.js ---------- */
+.leaving{pointer-events:none!important}
+.fold{display:grid;grid-template-columns:minmax(0,1fr)}
+.fold>*{align-self:start;min-height:0}
+.folding{overflow:clip}
+.still,.still *,.theming *,.theming *::before,.theming *::after{transition:none!important}
+.asleep *,.asleep *::before,.asleep *::after{animation-play-state:paused!important}
+.ghost{pointer-events:none;margin:0!important;background:none!important;box-shadow:none!important;border-color:transparent!important}
+
+/* ---------- Warna dan pudar: berlaku di kedua mode ---------- */
+/* L1 */
+.menubar{animation:arrive var(--m-slide) var(--e-out) backwards}
+.dock{animation:arrive var(--m-slide) var(--e-out) var(--m-gap-part) backwards}
+.app-main{animation:arrive var(--m-slide) var(--e-out) calc(var(--m-gap-part)*2) backwards}
+/* L2 */
+.closing .shell{opacity:0;transition:opacity var(--m-quick) var(--e-in),scale var(--m-quick) var(--e-in)}
+/* L3 */
+::view-transition{pointer-events:none}
+::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:var(--m-slide);animation-timing-function:linear}
+
+/* F7 dan warna semua tombol. --in dan --out: lama warna saat kursor masuk dan keluar. */
+button,.dropzone,.popup::after{
+  --in:var(--m-calm-in);--out:var(--m-calm-out);
+  transition:scale var(--m-release) var(--e-spring),translate var(--m-release) var(--e-spring),background-color var(--out) var(--e-calm),color var(--out) var(--e-calm),border-color var(--out) var(--e-calm),filter var(--out) var(--e-calm),opacity var(--out) var(--e-calm);
+}
+button:hover,.dropzone:hover{transition-duration:var(--m-release),var(--m-release),var(--in),var(--in),var(--in),var(--in),var(--in)}
+.is-pressed,.is-pressed::after{transition-duration:var(--m-press)!important;transition-timing-function:var(--e-out)!important}
+/* W9, W10, M6, P13, S10 */
+.light,.menu-title,.mb-item,.file-move-btn,.file-remove-btn,.toast-close,.toast-action,.popup::after{--in:var(--m-quick);--out:var(--m-quick)}
+/* W8 */
+.light{transition-duration:var(--m-release),var(--m-release),var(--m-base),var(--m-base),var(--m-base),var(--m-press),var(--m-base)}
+.light svg{transition:opacity var(--m-quick) var(--e-calm)}
+.light.is-pressed{filter:brightness(.85)}
+:is(.menu-title,.mb-item,.file-move-btn,.file-remove-btn).is-pressed{background:var(--pressed)!important}
+/* M1 sampai M5: sorotan item berpindah tanpa jeda. */
+.menu-pop{transition:opacity var(--m-quick) var(--e-in),visibility var(--m-quick)}
+.menu.open .menu-pop,.switching .menu-pop{transition:none}
+.menu-pop button,.menu-pop button:hover{transition:none}
+/* M10 */
+.cc-ic{transition:color var(--m-release) var(--e-calm)}
+.cc-ic::before{transition:scale var(--m-release) var(--e-spring),opacity var(--m-release) var(--e-calm)}
+/* D3, D4 */
+.dock-item{--in:var(--m-quick);--out:var(--m-quick)}
+.app{transition:scale var(--m-calm-out) var(--e-calm),transform var(--m-release) var(--e-spring),filter var(--m-release) var(--e-calm)}
+.dock-item.is-pressed .app{filter:brightness(.82);transition-duration:var(--m-press)}
+.work{transition:opacity var(--m-base) var(--e-calm),visibility var(--m-base)}
+/* S1: nama alat berubah warna bersama sorotan yang meluncur. */
+.tool-btn{transition:scale var(--m-release) var(--e-spring),background-color var(--m-calm-out) var(--e-calm),color var(--m-base) var(--e-out)}
+.tool-btn:hover{transition-duration:var(--m-release),var(--m-calm-in),var(--m-base)}
+.tool-btn .tile{transition:box-shadow var(--m-base) var(--e-out)}
+/* F1, S4, F2 */
+.text-input,.select-input,.prompt-input,.text-output-area,.search-box{transition:box-shadow var(--m-quick) var(--e-out),background-color var(--m-quick) var(--e-calm)}
+.search-box .ui{transition:translate var(--m-quick) var(--e-out)}
+/* F6, F8 */
+.btn{transition:scale var(--m-release) var(--e-spring),background-color var(--m-base) var(--e-calm),color var(--m-base) var(--e-calm),filter var(--m-calm-out) var(--e-calm),box-shadow var(--m-base) var(--e-calm)}
+.btn:hover{transition-duration:var(--m-release),var(--m-base),var(--m-base),var(--m-calm-in),var(--m-base)}
+.segmented button{transition:scale var(--m-release) var(--e-spring),color var(--m-base) var(--e-calm)}
+/* F9, F10, F12: wajah tombol */
+.face,.face-text>*,.face .ring,.face .tick{transition:opacity var(--m-quick) var(--e-calm),visibility var(--m-quick)}
+[data-face="busy"] .ring{animation:fade-dot var(--m-turn) infinite}
+/* P5, P14, G1, G10, A5 */
+.ants{transition:opacity var(--m-base) var(--e-calm)}
+.dropzone.dragover{transition-duration:var(--m-base)}
+.file-item,.step-card,.audit-table tbody tr{transition:background-color var(--m-calm-out) var(--e-calm)}
+:is(.file-item,.step-card,.audit-table tbody tr):hover{transition-duration:var(--m-calm-in)}
+.doc-ic{transition:rotate var(--m-calm-out) var(--e-calm)}
+/* A4 */
+.fresh{animation:glow var(--m-hold) var(--e-calm)}
+/* I6 */
+.wm-text{transition:opacity var(--m-quick) var(--e-out)}
+#inspector-thumb{animation:arrive var(--m-base) var(--e-out)}
+/* G5, G6, G7 */
+.step-badge{transition:background-color var(--m-base) var(--e-calm)}
+.step-badge>*{transition:opacity var(--m-quick) var(--e-calm)}
+.step-progress{transition:opacity var(--m-base) var(--e-calm)}
+.step-status{transition:color var(--m-base) var(--e-calm)}
+/* I3, A7: baru terlihat kalau menunggu lebih dari sebentar */
+.skeleton,.table-skeleton{animation:arrive var(--m-fade) var(--m-patience) backwards}
+/* N6 */
+.toast-close{transition:opacity var(--m-calm-in) var(--e-calm),background-color var(--m-quick) var(--e-calm),scale var(--m-release) var(--e-spring)}
+/* K3, K4 */
+@property --thumb{syntax:"<number>";inherits:true;initial-value:0}
+.scroller{--thumb:0;transition:--thumb var(--m-calm-out) var(--e-calm),border-color var(--m-quick) var(--e-calm)}
+textarea.scroller{transition:--thumb var(--m-calm-out) var(--e-calm),box-shadow var(--m-quick) var(--e-out)}
+.scroller:is(.scrolling,.on-bar){--thumb:1;transition-duration:var(--m-quick)}
+
+/* ---------- Perpindahan: tidak berlaku saat gerak dikurangi ---------- */
+html:not([data-motion="reduced"]){
+  /* L1, L2 */
+  .menubar{animation-name:arrive-top}
+  .dock{animation-name:arrive-bottom}
+  .app-main{animation-name:arrive-page}
+  &.closing .shell{scale:.98}
+
+  /* Ketuk: F7, S3, S10, D4, M10, P4, P13, F5, G2, F3 */
+  :is(.btn,.cc-tile,.toast-action,.segmented button).is-pressed{scale:.97}
+  :is(.tool-btn,.chip,.spot-results button).is-pressed{scale:.985}
+  #btn-cc.is-pressed{scale:.94}
+  .dropzone.is-pressed{scale:.99}
+  .dropzone.is-pressed .drop-icon{scale:.92;transition-duration:var(--m-press)}
+  :is(.file-move-btn,.file-remove-btn,.toast-close).is-pressed{scale:.9}
+  .preset-chip.is-pressed{scale:.96}
+  .dock-item.is-pressed .app{transform:scale(.94)}
+  .popup.is-pressed::after{translate:0 1px}
+
+  /* M1, M5 */
+  .menu.open .menu-pop{animation:drop var(--m-menu) var(--e-out)}
+  .switching .menu-pop{animation:none!important}
+  .menu-pop .chosen{animation:blink calc(var(--m-blink)*2) step-end}
+  /* M10 */
+  .cc-tile:not(.on) .cc-ic::before{scale:0}
+
+  /* S4 */
+  .search-box:focus-within .ui{translate:1px 0}
+  /* P5 */
+  .drop-icon{transition:scale var(--m-calm-out) var(--e-calm),translate var(--m-base) var(--e-spring)}
+  .dropzone.dragover .drop-icon{translate:0 6px}
+  .dropzone.dragover .ants rect{animation:ants var(--m-work) linear infinite}
+  /* D14, F9, G5, I3, A7 */
+  .working .work i,.step-card.waiting .step-progress i{animation:work var(--m-work) infinite var(--e-inout)}
+  [data-face="busy"] .ring{animation:turn var(--m-turn) linear infinite}
+  .step-card.active-running .step-badge::after{animation:ripple var(--m-work) var(--e-out) infinite}
+  :is(.val.skeleton,.table-skeleton i,.loading .paper-lines i)::after{animation:shimmer var(--m-shimmer) linear infinite}
+  /* F10, F12, G5, G6, G7: tanda digambar, garis kemajuan terisi */
+  [data-face="done"] .tick{animation:draw var(--m-slide) var(--e-out) backwards}
+  :is(.completed .ok-mark,.failed .no-mark){animation:draw var(--m-base) var(--e-out) calc(var(--order,0)*var(--m-gap-part)) backwards}
+  .step-progress i{transition:transform var(--m-base) var(--e-out)}
+  /* I6 */
+  .wm-text{transition:scale var(--m-quick) var(--e-out),opacity var(--m-quick) var(--e-out)}
+  /* I5 */
+  .paper-sheet,.paper-shadow{transition:rotate var(--m-paper) var(--e-spring),translate var(--m-calm-out) var(--e-calm)}
+  /* N11 */
+  .modal-overlay:not(.hidden) .modal-icon.save .arrow{animation:nudge-down var(--m-toast) var(--e-calm) var(--m-quick)}
+  .modal-overlay:not(.hidden) .modal-icon.warn .ui{animation:sway var(--m-toast) var(--e-calm) var(--m-quick)}
+
+  /* Santai yang bertahan selama disorot */
+  .app g{transition:transform var(--m-calm-out) var(--e-calm)}
+  .chip .ui{transition:rotate var(--m-calm-out) var(--e-calm)}
+  .cc-ic .ui{transition:scale var(--m-calm-out) var(--e-calm)}
+  .paper-tilt{transition:transform var(--m-calm-out) var(--e-calm)}
+  .paper-tilt.following{transition-duration:var(--m-quick)}
+  .following .dock-item:not(.is-pressed) .app{transition-duration:var(--m-press),var(--m-release),var(--m-release);transition-timing-function:var(--e-out),var(--e-spring),var(--e-calm)}
+
+  @media (hover:hover) and (pointer:fine){
+    :is(.dock-item,.empty):hover .app g{transition-duration:var(--m-calm-in);transition-delay:var(--m-calm-delay)}
+    /* D7 */
+    [data-page="pages"]:hover .m1{transform:rotate(-9deg) translate(-3px,1px)}
+    [data-page="pages"]:hover .m2{transform:rotate(5deg) translate(2px,-1px)}
+    /* D8, G3 */
+    :is([data-page="agent"],#plan-empty-placeholder):hover .m1{transform:rotate(90deg) scale(1.12)}
+    /* D10 */
+    [data-page="system"]:hover .m1{transform:rotate(38deg);transition-timing-function:var(--e-spring)}
+    /* D12 */
+    [data-page="convert"]:hover .m1{transform:rotate(180deg)}
+    /* P3, M9, P14, G1 */
+    .dropzone:hover:not(.is-pressed) .drop-icon{scale:1.04;transition-duration:var(--m-calm-in),var(--m-base)}
+    .cc-tile:hover .cc-ic .ui{scale:1.04;transition-duration:var(--m-calm-in)}
+    .file-item:hover .doc-ic{rotate:2deg;transition-duration:var(--m-calm-in)}
+    .chip:hover .ui{rotate:45deg;transition-duration:var(--m-calm-in)}
+  }
+
+  /* Santai satu putaran. motion.js memasang is-calm dan melepasnya setelah putarannya selesai. */
+  .is-calm .a1{animation:var(--g1,none)}
+  .is-calm .a2{animation:var(--g2,none)}
+  .is-calm .a3{animation:var(--g3,none)}
+  .is-calm [data-ic="text"] .gl{animation:g-write-down var(--m-glyph) var(--e-calm)}
+  /* D8, G3 */
+  .is-calm:is([data-page="agent"],#plan-empty-placeholder) .m2 path{animation:dots var(--m-calm-in) var(--e-calm)}
+  /* D9, A1, A2 */
+  .is-calm:is([data-page="history"],#audit-empty) .m1{animation:hand var(--m-hand) var(--e-calm)}
+  /* D11 */
+  .is-calm#dock-spot .m1{animation:arc calc(var(--m-calm-in) + var(--m-calm-out)) var(--e-calm)}
+  /* D13 */
+  .is-calm[data-page="content"] .m1{animation:pen calc(var(--m-calm-in) + var(--m-calm-out)) var(--e-calm)}
+  .is-calm[data-page="content"] .m2{opacity:1;transition:none;animation:line calc(var(--m-calm-in) + var(--m-calm-out)) var(--e-calm)}
+}
+
+/* ---------- Gerak dikurangi: titik memudar dan teks status, bukan putaran ---------- */
+[data-motion="reduced"]{
+  .cc-tile:not(.on) .cc-ic::before{opacity:0}
+  .ring{border:3px solid transparent;background:currentColor;background-clip:padding-box}
+  .working .work i{inset:0;margin:0 auto;width:5px;animation:fade-dot var(--m-turn) infinite}
+  .step-card.waiting .step-progress i{transform:none;animation:fade-dot var(--m-turn) infinite}
+  .val.skeleton{height:auto;background:none;border-radius:0}
+  .val.skeleton::before,.table-skeleton::before{content:"Memuat…"}
+  :is(.val.skeleton,.table-skeleton i,.paper-lines i)::after,.table-skeleton i{display:none}
+}
+
+/* ---------- Bagian 5: glif 15 alat ---------- */
+.gl path,.app g{transform-box:view-box;transform-origin:50% 50%}
+.app .m2 path{transform-box:fill-box;transform-origin:center}
+:is([data-page="agent"],#plan-empty-placeholder) .m1{transform-origin:32px 23px}
+:is([data-page="history"],#audit-empty) .m1{transform-origin:40px 39.5px}
+[data-page="system"] .m1{transform-origin:32px 38px}
+[data-page="content"] .m2{opacity:0;transform-origin:22px 45px;transition:opacity var(--m-calm-out) var(--e-calm)}
+[data-ic="ocr"] .a2{opacity:0}
+[data-ic="metadata"] :is(.a1,.a2){transform-origin:8.4px 8.4px}
+[data-ic]{--g:var(--m-glyph) var(--e-calm)}
+[data-ic="merge"]{--g1:g-down var(--g);--g2:g-up var(--g);--g3:g-forward var(--g)}
+[data-ic="split"]{--g1:g-up var(--g);--g2:g-down var(--g)}
+[data-ic="compress"]{--g1:g-down var(--g);--g2:g-up var(--g);--g3:g-shorten var(--g)}
+[data-ic="rotate"]{--g1:g-spin var(--g)}
+[data-ic="reorder"]{--g1:g-up var(--g);--g2:g-down-late var(--g)}
+[data-ic="delete-pages"]{--g1:g-thicken var(--g);--g3:g-sink var(--g)}
+[data-ic="extract-pages"]{--g1:g-out var(--g)}
+[data-ic="watermark"]{--g1:g-drop var(--g);--g2:g-drop var(--g)}
+[data-ic="page-numbers"]{--g1:g-right var(--g);--g2:g-down var(--g)}
+[data-ic="metadata"]{--g1:g-swing var(--g);--g2:g-swing var(--g)}
+[data-ic="pdf2img"]{--g1:g-up var(--g);--g2:g-up-late var(--g)}
+[data-ic="img2pdf"]{--g1:g-shrink-in var(--g)}
+[data-ic="ocr"]{--g2:g-scan var(--g)}
+[data-ic="office"]{--g1:g-write-right var(--g)}
+
+@keyframes g-down{40%{transform:translateY(2.4px)}}
+@keyframes g-down-late{30%{transform:none}65%{transform:translateY(2.4px)}}
+@keyframes g-up{40%{transform:translateY(-2.4px)}}
+@keyframes g-up-late{30%{transform:none}65%{transform:translateY(-2.4px)}}
+@keyframes g-right{40%{transform:translateX(2.4px)}}
+@keyframes g-forward{35%{transform:none}68%{transform:translateX(2.4px)}}
+@keyframes g-out{40%{transform:translate(2.6px,-2.6px)}}
+@keyframes g-shorten{40%{transform:scaleX(.8)}}
+@keyframes g-spin{72%{transform:rotate(368deg)}to{transform:rotate(360deg)}}
+@keyframes g-thicken{45%{transform:scale(1.12,1.7)}}
+@keyframes g-sink{45%{transform:translateY(1px)}}
+@keyframes g-drop{0%{transform:translateY(-3px)}55%{transform:translateY(1.4px)}}
+@keyframes g-swing{30%{transform:rotate(13deg)}65%{transform:rotate(-9deg)}}
+@keyframes g-shrink-in{0%{opacity:0;transform:translateY(-4px) scale(1.7)}45%{opacity:1}}
+@keyframes g-write-down{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@keyframes g-write-right{from{clip-path:inset(0 65% 0 0) view-box}to{clip-path:inset(0 25% 0 0) view-box}}
+@keyframes g-scan{0%{opacity:0;transform:none}15%,85%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+
+/* ---------- Keyframe lain ---------- */
+@keyframes arrive{from{opacity:0}}
+@keyframes arrive-top{from{opacity:0;transform:translateY(-28px)}}
+@keyframes arrive-bottom{from{opacity:0;transform:translateY(100%)}}
+@keyframes arrive-page{from{opacity:0;transform:scale(.96)}}
+@keyframes drop{from{transform:translateY(-4px)}}
+@keyframes blink{0%{background:none;color:inherit}50%{background:var(--accent);color:#fff}}
+@keyframes hand{to{transform:rotate(360deg)}}
+@keyframes dots{50%{transform:scale(1.35)}}
+@keyframes arc{30%{transform:translate(-3px,-1px) rotate(-10deg)}62%{transform:translate(1px,-3px) rotate(6deg)}}
+@keyframes pen{22%{transform:translate(-9.5px,-5px)}78%{transform:translate(-.5px,-5px)}}
+@keyframes line{0%,22%{transform:scaleX(0)}78%{transform:none}}
+@keyframes turn{to{rotate:1turn}}
+@keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes fade-dot{50%{opacity:.25}}
+@keyframes work{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes ripple{from{opacity:.55;transform:none}to{opacity:0;transform:scale(1.7)}}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes ants{to{stroke-dashoffset:-22}}
+@keyframes glow{from{background-color:var(--accent-soft)}}
+@keyframes nudge-down{45%{transform:translateY(3px)}}
+@keyframes sway{25%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}}

@@ -3,10 +3,13 @@ Tests for the desktop application parts that do not need a visible window
 """
 
 import json
+import re
 import sys
 import threading
 import urllib.request
 import uuid
+from pathlib import Path
+from types import SimpleNamespace
 
 import pymupdf
 import pytest
@@ -201,10 +204,11 @@ def test_chosen_folder_is_allowed_until_the_application_closes(results, tmp_path
 def test_only_known_preferences_are_remembered_and_sent_to_the_page(results):
     bridge = make_bridge(results, None)
     assert bridge.set_setting("theme", "dark") and bridge.set_setting("page", "agent")
+    assert bridge.set_setting("motion", "reduced") and not bridge.set_setting("motion", "")
     assert not bridge.set_setting("theme", "<script>") and not bridge.set_setting("window", "x")
-    assert paths.load_settings() == {"theme": "dark", "page": "agent"}
+    assert paths.load_settings() == {"theme": "dark", "page": "agent", "motion": "reduced"}
     saved = {**paths.load_settings(), "layout": "&token=1", "window": {"width": 1}}
-    assert desktop_main.page_address("http://127.0.0.1:1", saved) == "http://127.0.0.1:1/?app=1&theme=dark&page=agent"
+    assert desktop_main.page_address("http://127.0.0.1:1", saved) == "http://127.0.0.1:1/?app=1&theme=dark&motion=reduced&page=agent"
 
 
 def test_closing_asks_only_while_something_runs(monkeypatch):
@@ -219,6 +223,35 @@ def test_closing_asks_only_while_something_runs(monkeypatch):
     monkeypatch.setattr(audit_logger, "running", 1)
     assert not desktop_main.may_close(Window())
     assert questions == ["Proses masih berjalan. Tutup dan batalkan?"]
+
+
+def fake_window(steps, state="Normal", ready=True):
+    """A window that writes down which scripts its page was told to run."""
+    page = SimpleNamespace(ExecuteScriptAsync=steps.append) if ready else None
+    return SimpleNamespace(native=SimpleNamespace(
+        webview=SimpleNamespace(CoreWebView2=page), WindowState=SimpleNamespace(ToString=lambda: state)))
+
+
+def test_page_rests_while_the_window_is_minimized():
+    steps = []
+    window = fake_window(steps)
+    on_resize = desktop_main.rest_when_minimized(window)
+    for state in ("Normal", "Minimized", "Minimized", "Maximized", "Normal"):
+        window.native.WindowState.ToString = lambda: state
+        on_resize(None, None)
+    assert steps == ["window.setAsleep?.(true)", "window.setAsleep?.(false)"]
+
+
+def test_page_fades_out_before_the_window_goes(monkeypatch):
+    steps = []
+    monkeypatch.setattr(desktop_main.time, "sleep", steps.append)
+    desktop_main.fade_out(fake_window(steps, "Minimized"))
+    desktop_main.fade_out(fake_window(steps, ready=False))
+    assert steps == []
+    desktop_main.fade_out(fake_window(steps, "Maximized"))
+    assert steps == ["window.closeCurtain?.()", desktop_main.FADE_OUT]
+    css = (Path(desktop_main.__file__).parents[1] / "backend/app/static/motion.css").read_text(encoding="utf-8")
+    assert desktop_main.FADE_OUT * 1000 >= int(re.search(r"--m-quick:(\d+)ms", css)[1])
 
 
 def test_local_server_uses_a_free_port_on_this_device_only():

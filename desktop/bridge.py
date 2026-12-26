@@ -24,6 +24,7 @@ FILE_TYPES = {
 # What the page may remember between starts. The page reads them from its address (see desktop/main.py).
 PREFERENCES = {
     "theme": ("light", "dark"),
+    "motion": ("full", "reduced"),
     "dock_magnify": ("on", "off"),
     "layout": ("list", "icons"),
     "page": ("pages", "convert", "content", "agent", "history", "system"),

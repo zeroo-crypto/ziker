@@ -6,14 +6,15 @@
   <meta name="zeroo-token" content="">
   <title>ZEROo — Local Document Agent</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23e8402a'/><path d='M7 7h10L7.5 17H17' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-  <link rel="stylesheet" href="/static/styles.css?v=6.0">
+  <link rel="stylesheet" href="/static/styles.css?v=7.0">
+  <link rel="stylesheet" href="/static/motion.css?v=7.0">
   <script>
-    // Dipasang sebelum halaman digambar, supaya warna dan tombol jendela tidak berkedip.
+    // Dipasang sebelum halaman digambar, supaya warna, gerak pembuka, dan tombol jendela langsung benar.
     (() => {
       const start = new URLSearchParams(location.search), root = document.documentElement;
-      let theme = start.get("theme");
-      try { theme = theme || localStorage.getItem("zeroo-theme"); } catch { /* penyimpanan tidak tersedia */ }
-      if (theme === "dark") root.dataset.theme = "dark";
+      const saved = key => { try { return start.get(key) || localStorage.getItem(`zeroo-${key}`); } catch { return start.get(key); } };
+      if (saved("theme") === "dark") root.dataset.theme = "dark";
+      if (saved("motion") === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches) root.dataset.motion = "reduced";
       if (start.get("app") === "1") root.dataset.shell = "app";
     })();
   </script>
@@ -40,10 +41,10 @@
     <div id="workbench-container" class="workbench-grid">
       <aside class="tool-rail">
         <div class="search-box"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z"/><path d="M15.5 15.5l4.5 4.5"/></svg><input type="text" id="tool-search-input" placeholder="Cari alat" aria-label="Cari alat"><span class="kbd-hint">/</span></div>
-        <div class="toolbox-selector"><button type="button" class="tool-btn" data-tool="merge" data-category="pages"><span class="tile sm" data-ic="merge" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M6 4v4a4 4 0 0 0 4 4"/><path class="a2" d="M6 20v-4a4 4 0 0 1 4-4"/><path class="a3" d="M10 12h8 M15 9l3 3-3 3"/></svg></span><span class="tool-name">Gabungkan PDF</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="split" data-category="pages"><span class="tile sm" data-ic="split" style="--a:#8d8bff;--b:#5145e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 12h5"/><path class="a1" d="M9 12a4 4 0 0 0 4-4a3 3 0 0 1 3-3h3 M17 3l2 2-2 2"/><path class="a2" d="M9 12a4 4 0 0 1 4 4a3 3 0 0 0 3 3h3 M17 17l2 2-2 2"/></svg></span><span class="tool-name">Pisahkan PDF</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="compress" data-category="convert"><span class="tile sm" data-ic="compress" style="--a:#62e08a;--b:#1fa94f"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M12 3v6 M9 6.5l3 3 3-3"/><path class="a2" d="M12 21v-6 M9 17.5l3-3 3 3"/><path class="a3" d="M5 12h14"/></svg></span><span class="tool-name">Kompres PDF</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="rotate" data-category="pages"><span class="tile sm" data-ic="rotate" style="--a:#ffbe55;--b:#f77f00"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M19 12a7 7 0 1 1-2.2-5.1 M19 3.5v4h-4"/></svg></span><span class="tool-name">Putar Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="reorder" data-category="pages"><span class="tile sm" data-ic="reorder" style="--a:#5fdcd6;--b:#0d9fb0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M8 20V4 M5 7l3-3 3 3"/><path class="a2" d="M16 4v16 M13 17l3 3 3-3"/></svg></span><span class="tool-name">Susun Ulang Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="delete-pages" data-category="pages"><span class="tile sm" data-ic="delete-pages" style="--a:#ff8a7d;--b:#ec3b2e"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M7 3h7l4 4v14H7z M14 3v4h4"/><path class="a1" d="M10 14h5"/></svg></span><span class="tool-name">Hapus Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="extract-pages" data-category="pages"><span class="tile sm" data-ic="extract-pages" style="--a:#d08cff;--b:#9438e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M12 3H6v18h11v-6"/><path class="a1" d="M11 12l8-8 M14 4h5v5"/></svg></span><span class="tool-name">Ekstrak Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="watermark" data-category="content"><span class="tile sm" data-ic="watermark" style="--a:#5fdcd6;--b:#0d9fb0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M12 3.5c3.5 4.2 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2-5.8 5.5-10z"/><path class="a2" d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="tool-name">Watermark</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="page-numbers" data-category="content"><span class="tile sm" data-ic="page-numbers" style="--a:#ffdc62;--b:#f2a900"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M9.5 4l-2 16 M16.5 4l-2 16"/><path class="a2" d="M5 9h15 M4 15h15"/></svg></span><span class="tool-name">Nomor Halaman</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="metadata" data-category="content"><span class="tile sm" data-ic="metadata" style="--a:#a9adb6;--b:#6b7079"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M4 4h8l8 8-8 8-8-8z"/><path class="a2" d="M8.4 8.4h.01"/></svg></span><span class="tool-name">Metadata</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="pdf2img" data-category="convert"><span class="tile sm" data-ic="pdf2img" style="--a:#ff8fb8;--b:#ef2f6d"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 5h16v14H4z"/><path class="a1" d="M4 16l5-5 4 4 2-2 5 4"/><path class="a2" d="M15.5 9h.01"/></svg></span><span class="tool-name">PDF ke Gambar</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="img2pdf" data-category="convert"><span class="tile sm" data-ic="img2pdf" style="--a:#ffbe55;--b:#f77f00"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M6 3h8l4 4v14H6z M14 3v4h4"/><path class="a1" d="M8.5 17.5l3-4 2 2.5 1-1 1.5 2.5z"/></svg></span><span class="tool-name">Gambar ke PDF</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="text" data-category="content"><span class="tile sm" data-ic="text" style="--a:#8d8bff;--b:#5145e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M5 7V4h14v3"/><path class="a2" d="M12 4v16 M9 20h6"/></svg></span><span class="tool-name">Ekstrak Teks</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="ocr" data-category="convert"><span class="tile sm" data-ic="ocr" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4"/><path class="a1" d="M8 10h8 M8 14h5"/></svg></span><span class="tool-name">OCR Lokal</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="office" data-category="convert"><span class="tile sm" data-ic="office" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M6 3h8l4 4v14H6z M14 3v4h4"/><path class="a1" d="M9 11l1.5 6 1.5-4 1.5 4 1.5-6"/></svg></span><span class="tool-name">Word ke PDF</span><small class="tool-page">Konversi</small></button></div>
+        <div class="toolbox-selector scroller"><i class="tool-mark hidden" id="tool-mark"></i><button type="button" class="tool-btn" data-tool="merge" data-category="pages"><span class="tile sm" data-ic="merge" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M6 4v4a4 4 0 0 0 4 4"/><path class="a2" d="M6 20v-4a4 4 0 0 1 4-4"/><path class="a3" d="M10 12h8 M15 9l3 3-3 3"/></svg></span><span class="tool-name">Gabungkan PDF</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="split" data-category="pages"><span class="tile sm" data-ic="split" style="--a:#8d8bff;--b:#5145e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 12h5"/><path class="a1" d="M9 12a4 4 0 0 0 4-4a3 3 0 0 1 3-3h3 M17 3l2 2-2 2"/><path class="a2" d="M9 12a4 4 0 0 1 4 4a3 3 0 0 0 3 3h3 M17 17l2 2-2 2"/></svg></span><span class="tool-name">Pisahkan PDF</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="compress" data-category="convert"><span class="tile sm" data-ic="compress" style="--a:#62e08a;--b:#1fa94f"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M12 3v6 M9 6.5l3 3 3-3"/><path class="a2" d="M12 21v-6 M9 17.5l3-3 3 3"/><path class="a3" d="M5 12h14"/></svg></span><span class="tool-name">Kompres PDF</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="rotate" data-category="pages"><span class="tile sm" data-ic="rotate" style="--a:#ffbe55;--b:#f77f00"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M19 12a7 7 0 1 1-2.2-5.1 M19 3.5v4h-4"/></svg></span><span class="tool-name">Putar Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="reorder" data-category="pages"><span class="tile sm" data-ic="reorder" style="--a:#5fdcd6;--b:#0d9fb0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M8 20V4 M5 7l3-3 3 3"/><path class="a2" d="M16 4v16 M13 17l3 3 3-3"/></svg></span><span class="tool-name">Susun Ulang Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="delete-pages" data-category="pages"><span class="tile sm" data-ic="delete-pages" style="--a:#ff8a7d;--b:#ec3b2e"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M7 3h7l4 4v14H7z M14 3v4h4"/><path class="a1" d="M10 14h5"/></svg></span><span class="tool-name">Hapus Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="extract-pages" data-category="pages"><span class="tile sm" data-ic="extract-pages" style="--a:#d08cff;--b:#9438e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M12 3H6v18h11v-6"/><path class="a1" d="M11 12l8-8 M14 4h5v5"/></svg></span><span class="tool-name">Ekstrak Halaman</span><small class="tool-page">Halaman PDF</small></button><button type="button" class="tool-btn" data-tool="watermark" data-category="content"><span class="tile sm" data-ic="watermark" style="--a:#5fdcd6;--b:#0d9fb0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M12 3.5c3.5 4.2 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2-5.8 5.5-10z"/><path class="a2" d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="tool-name">Watermark</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="page-numbers" data-category="content"><span class="tile sm" data-ic="page-numbers" style="--a:#ffdc62;--b:#f2a900"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M9.5 4l-2 16 M16.5 4l-2 16"/><path class="a2" d="M5 9h15 M4 15h15"/></svg></span><span class="tool-name">Nomor Halaman</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="metadata" data-category="content"><span class="tile sm" data-ic="metadata" style="--a:#a9adb6;--b:#6b7079"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M4 4h8l8 8-8 8-8-8z"/><path class="a2" d="M8.4 8.4h.01"/></svg></span><span class="tool-name">Metadata</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="pdf2img" data-category="convert"><span class="tile sm" data-ic="pdf2img" style="--a:#ff8fb8;--b:#ef2f6d"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 5h16v14H4z"/><path class="a1" d="M4 16l5-5 4 4 2-2 5 4"/><path class="a2" d="M15.5 9h.01"/></svg></span><span class="tool-name">PDF ke Gambar</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="img2pdf" data-category="convert"><span class="tile sm" data-ic="img2pdf" style="--a:#ffbe55;--b:#f77f00"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M6 3h8l4 4v14H6z M14 3v4h4"/><path class="a1" d="M8.5 17.5l3-4 2 2.5 1-1 1.5 2.5z"/></svg></span><span class="tool-name">Gambar ke PDF</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="text" data-category="content"><span class="tile sm" data-ic="text" style="--a:#8d8bff;--b:#5145e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M5 7V4h14v3"/><path class="a2" d="M12 4v16 M9 20h6"/></svg></span><span class="tool-name">Ekstrak Teks</span><small class="tool-page">Konten</small></button><button type="button" class="tool-btn" data-tool="ocr" data-category="convert"><span class="tile sm" data-ic="ocr" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4"/><path class="a1" d="M8 10h8 M8 14h5"/><path class="a2" d="M5 5h14"/></svg></span><span class="tool-name">OCR Lokal</span><small class="tool-page">Konversi</small></button><button type="button" class="tool-btn" data-tool="office" data-category="convert"><span class="tile sm" data-ic="office" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M6 3h8l4 4v14H6z M14 3v4h4"/><path class="a1" d="M9 11l1.5 6 1.5-4 1.5 4 1.5-6"/></svg></span><span class="tool-name">Word ke PDF</span><small class="tool-page">Konversi</small></button></div>
         <div id="tool-search-empty" class="rail-empty hidden"><p></p><button type="button" id="btn-clear-search" class="btn btn-secondary">Hapus pencarian</button></div>
       </aside>
-      <div class="tool-workspace">
+      <div class="tool-workspace scroller">
         <div id="pane-merge" class="tool-pane">
           <div class="pane-head"><span class="tile lg" data-ic="merge" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M6 4v4a4 4 0 0 0 4 4"/><path class="a2" d="M6 20v-4a4 4 0 0 1 4-4"/><path class="a3" d="M10 12h8 M15 9l3 3-3 3"/></svg></span><div><h3>Gabungkan PDF</h3><p class="pane-desc">Satukan beberapa dokumen PDF menjadi satu berkas secara berurutan.</p></div></div>
           <div class="dropzone" id="dropzone-merge">
@@ -51,8 +52,8 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-merge" multiple accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="list-merge" class="file-list"></div>
-          <p id="merge-helper" class="list-hint hidden">Tambahkan satu file lagi untuk menggabungkan.</p>
+          <div class="fold hidden"><div id="list-merge" class="file-list"></div></div>
+          <div id="merge-helper" class="fold hidden"><p class="list-hint">Tambahkan satu file lagi untuk menggabungkan.</p></div>
           <div class="form-card">
             <div class="option-row"><label for="filename-merge">Nama file hasil</label><input type="text" id="filename-merge" class="text-input" placeholder="merged_document.pdf"></div>
           </div>
@@ -65,10 +66,10 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-split" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-split" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-split" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="split-ranges">Rentang halaman</label><input type="text" id="split-ranges" class="text-input" placeholder="contoh: 1-2, 3-5. Kosong berarti per halaman"></div>
-            <p id="split-helper" class="helper-text hidden"></p>
+            <div id="split-helper" class="fold hidden"><p class="helper-text"></p></div>
             <div class="option-row"><label for="filename-split">Nama arsip</label><input type="text" id="filename-split" class="text-input" placeholder="split_document.zip"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-split" class="btn btn-primary" disabled>Pisahkan ke ZIP</button></div>
@@ -80,7 +81,7 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-compress" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-compress" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-compress" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="compress-quality">Tingkat kompresi</label><span class="popup"><select id="compress-quality" class="select-input"><option value="medium" selected>Standar (seimbang antara ukuran & kualitas visual)</option><option value="high">Maksimal (pengurangan ukuran paling agresif)</option><option value="low">Ringan (lossless tanpa kompresi visual)</option></select></span></div>
             <div class="option-row"><label for="filename-compress">Nama file hasil</label><input type="text" id="filename-compress" class="text-input" placeholder="compressed_document.pdf"></div>
@@ -94,9 +95,9 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-rotate" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-rotate" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-rotate" class="file-list"></div></div>
           <div class="form-card">
-            <div class="option-row"><span class="lbl">Sudut putar</span><div class="btn-group segmented"><button type="button" class="btn seg active" data-angle="90">90° kanan</button><button type="button" class="btn seg" data-angle="180">180°</button><button type="button" class="btn seg" data-angle="270">90° kiri</button></div></div>
+            <div class="option-row"><span class="lbl">Sudut putar</span><div class="btn-group segmented"><i class="seg-mark hidden" id="seg-mark"></i><button type="button" class="btn seg active" data-angle="90">90° kanan</button><button type="button" class="btn seg" data-angle="180">180°</button><button type="button" class="btn seg" data-angle="270">90° kiri</button></div></div>
             <div class="option-row"><label for="filename-rotate">Nama file hasil</label><input type="text" id="filename-rotate" class="text-input" placeholder="rotated_document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-rotate" class="btn btn-primary" disabled>Terapkan Rotasi</button></div>
@@ -108,10 +109,10 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-reorder" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-reorder" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-reorder" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="reorder-seq">Urutan baru</label><input type="text" id="reorder-seq" class="text-input" placeholder="contoh: 3, 1, 2, 4"></div>
-            <p id="reorder-helper" class="helper-text hidden"></p>
+            <div id="reorder-helper" class="fold hidden"><p class="helper-text"></p></div>
             <div class="option-row"><label for="filename-reorder">Nama file hasil</label><input type="text" id="filename-reorder" class="text-input" placeholder="reordered_document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-reorder" class="btn btn-primary" disabled>Simpan Urutan Baru</button></div>
@@ -123,10 +124,10 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-delete-pages" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-delete-pages" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-delete-pages" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="delete-pages-input">Halaman dihapus</label><input type="text" id="delete-pages-input" class="text-input" placeholder="contoh: 2, 4"></div>
-            <p id="delete-pages-helper" class="helper-text hidden"></p>
+            <div id="delete-pages-helper" class="fold hidden"><p class="helper-text"></p></div>
             <div class="option-row"><label for="filename-delete-pages">Nama file hasil</label><input type="text" id="filename-delete-pages" class="text-input" placeholder="modified_document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-delete-pages" class="btn btn-primary" disabled>Hapus Halaman Terpilih</button></div>
@@ -138,10 +139,10 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-extract-pages" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-extract-pages" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-extract-pages" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="extract-pages-input">Halaman diambil</label><input type="text" id="extract-pages-input" class="text-input" placeholder="contoh: 1, 3, 5"></div>
-            <p id="extract-pages-helper" class="helper-text hidden"></p>
+            <div id="extract-pages-helper" class="fold hidden"><p class="helper-text"></p></div>
             <div class="option-row"><label for="filename-extract-pages">Nama file hasil</label><input type="text" id="filename-extract-pages" class="text-input" placeholder="extracted_document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-extract-pages" class="btn btn-primary" disabled>Ekstrak Halaman</button></div>
@@ -153,7 +154,7 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-watermark" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-watermark" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-watermark" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="watermark-text">Teks stempel</label><input type="text" id="watermark-text" class="text-input" placeholder="contoh: RAHASIA / DRAF" value="RAHASIA"></div>
             <div class="option-row"><label for="watermark-opacity">Opasitas</label><span class="popup"><select id="watermark-opacity" class="select-input"><option value="0.15">Tipis (15%)</option><option value="0.3" selected>Standar (30%)</option><option value="0.5">Sedang (50%)</option><option value="0.75">Tebal (75%)</option></select></span></div>
@@ -169,7 +170,7 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-page-numbers" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-page-numbers" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-page-numbers" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="pagenum-fmt">Format nomor</label><input type="text" id="pagenum-fmt" class="text-input" placeholder="Halaman {page} dari {total}" value="Halaman {page} dari {total}"></div>
             <div class="preset-chips"><button type="button" class="preset-chip" data-fmt="Halaman {page} dari {total}">Halaman 1 dari 12</button><button type="button" class="preset-chip" data-fmt="{page} / {total}">1 / 12</button><button type="button" class="preset-chip" data-fmt="Page {page} of {total}">Page 1 of 12</button><button type="button" class="preset-chip" data-fmt="{page}">Angka saja</button></div>
@@ -184,7 +185,7 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-metadata" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-metadata" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-metadata" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="meta-title">Judul</label><input type="text" id="meta-title" class="text-input" placeholder="Judul dokumen"></div>
             <div class="option-row"><label for="meta-author">Penulis</label><input type="text" id="meta-author" class="text-input" placeholder="Nama penulis"></div>
@@ -201,7 +202,7 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-pdf2img" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-pdf2img" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-pdf2img" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="pdf2img-dpi">Resolusi</label><span class="popup"><select id="pdf2img-dpi" class="select-input"><option value="150" selected>150 DPI (standar)</option><option value="300">300 DPI (kualitas cetak)</option><option value="72">72 DPI (layar, ringan)</option></select></span></div>
             <div class="option-row"><label for="filename-pdf2img">Nama arsip</label><input type="text" id="filename-pdf2img" class="text-input" placeholder="document_images.zip"></div>
@@ -215,7 +216,7 @@
             <p><strong>Pilih gambar</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-img2pdf" multiple accept="image/*" class="file-input" aria-label="Pilih gambar">
           </div>
-          <div id="list-img2pdf" class="file-list"></div>
+          <div class="fold hidden"><div id="list-img2pdf" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="filename-img2pdf">Nama file hasil</label><input type="text" id="filename-img2pdf" class="text-input" placeholder="images_assembled.pdf"></div>
           </div>
@@ -228,18 +229,18 @@
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-text" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
-          <div id="selected-text" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-text" class="file-list"></div></div>
           <div class="action-bar"><button type="button" id="btn-copy-text" class="btn btn-secondary hidden">Salin Teks</button><button type="button" id="btn-run-text" class="btn btn-primary" disabled>Ekstrak Teks</button></div>
-          <textarea id="text-output" class="text-output-area hidden" readonly aria-label="Hasil teks"></textarea>
+          <div id="text-box" class="fold hidden"><textarea id="text-output" class="text-output-area scroller" readonly aria-label="Hasil teks"></textarea></div>
         </div>
         <div id="pane-ocr" class="tool-pane">
-          <div class="pane-head"><span class="tile lg" data-ic="ocr" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4"/><path class="a1" d="M8 10h8 M8 14h5"/></svg></span><div><h3>OCR Lokal</h3><p class="pane-desc">Kenali teks dari hasil pindai atau foto, lalu buat PDF yang teksnya bisa dicari.</p></div></div>
+          <div class="pane-head"><span class="tile lg" data-ic="ocr" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a3" d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4"/><path class="a1" d="M8 10h8 M8 14h5"/><path class="a2" d="M5 5h14"/></svg></span><div><h3>OCR Lokal</h3><p class="pane-desc">Kenali teks dari hasil pindai atau foto, lalu buat PDF yang teksnya bisa dicari.</p></div></div>
           <div class="dropzone" id="dropzone-ocr">
             <span class="drop-icon"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg></span>
             <p><strong>Pilih PDF hasil pindai atau gambar</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-ocr" accept="application/pdf,image/*" class="file-input" aria-label="Pilih PDF hasil pindai atau gambar">
           </div>
-          <div id="selected-ocr" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-ocr" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="ocr-lang">Bahasa</label><span class="popup"><select id="ocr-lang" class="select-input"><option value="eng+ind" selected>Indonesia & Inggris</option><option value="ind">Indonesia saja</option><option value="eng">Inggris saja</option></select></span></div>
             <div class="option-row"><label for="filename-ocr">Nama file hasil</label><input type="text" id="filename-ocr" class="text-input" placeholder="searchable_document.pdf"></div>
@@ -253,64 +254,69 @@
             <p><strong>Pilih berkas Word (.docx)</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-office" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="file-input" aria-label="Pilih berkas Word (.docx)">
           </div>
-          <div id="selected-office" class="selected-file-card hidden"></div>
+          <div class="fold hidden"><div id="selected-office" class="file-list"></div></div>
           <div class="form-card">
             <div class="option-row"><label for="filename-office">Nama file hasil</label><input type="text" id="filename-office" class="text-input" placeholder="document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-office" class="btn btn-primary" disabled>Konversi ke PDF</button></div>
         </div>
       </div>
-      <aside id="doc-inspector" class="inspector-rail" aria-label="Inspektor">
+      <aside id="doc-inspector" class="inspector-rail scroller" aria-label="Inspektor">
         <div class="cad-stage">
-          <div id="cad-paper-sheet" class="paper-sheet">
-            <img id="inspector-thumb" src="data:," alt="Pratinjau halaman pertama" class="hidden">
-            <div id="paper-wm-live" class="paper-wm-overlay hidden"></div>
-            <div id="paper-pgnum-live" class="paper-pgnum-overlay hidden"></div>
+          <div id="paper-tilt" class="paper-tilt">
+            <i class="paper-shadow"></i>
+            <div id="cad-paper-sheet" class="paper-sheet">
+              <div class="paper-lines"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <img id="inspector-thumb" src="data:," alt="Pratinjau halaman pertama" class="hidden">
+              <div id="paper-wm-live" class="paper-wm-overlay hidden"><span class="wm-text"></span></div>
+              <div id="paper-pgnum-live" class="paper-pgnum-overlay hidden"></div>
+            </div>
           </div>
           <span id="cad-transform-badge" class="cad-scale-pill hidden"></span>
         </div>
         <div class="insp-title"><strong id="inspector-name">Belum ada file</strong><span id="inspector-status-flag"></span></div>
         <h4>Informasi</h4>
         <table class="telemetry-table"><tbody>
-          <tr><th>Halaman</th><td id="inspector-pages">—</td></tr>
-          <tr><th>Ukuran</th><td id="inspector-size">—</td></tr>
-          <tr><th>Dimensi</th><td id="inspector-dim">—</td></tr>
-          <tr><th>Lapisan teks</th><td id="inspector-text">—</td></tr>
-          <tr><th>Judul</th><td id="inspector-title">—</td></tr>
+          <tr><th>Halaman</th><td><span id="inspector-pages">—</span></td></tr>
+          <tr><th>Ukuran</th><td><span id="inspector-size">—</span></td></tr>
+          <tr><th>Dimensi</th><td><span id="inspector-dim">—</span></td></tr>
+          <tr><th>Lapisan teks</th><td><span id="inspector-text">—</span></td></tr>
+          <tr><th>Judul</th><td><span id="inspector-title">—</span></td></tr>
         </tbody></table>
       </aside>
     </div>
   </section>
 
   <section id="tab-agent" class="tab-content agent-layout" aria-label="Agen">
-    <div class="agent-command-box">
+    <div class="agent-command-box scroller">
       <div class="field"><label for="agent-prompt">Apa yang ingin dikerjakan?</label><textarea id="agent-prompt" class="prompt-input" rows="4" placeholder="contoh: Gabungkan semua PDF di folder ini, urutkan berdasarkan nama file, kemudian kompres hasilnya."></textarea></div>
       <div class="field"><label for="agent-working-dir">Folder kerja</label><div class="folder-row"><input type="text" id="agent-working-dir" class="text-input" placeholder="Folder aktif (.)" value="."><button type="button" id="btn-pick-folder" class="btn btn-secondary app-only">Pilih…</button></div></div>
       <button type="button" id="btn-generate-plan" class="btn btn-primary wide">Susun Rencana</button>
       <div class="field"><span class="lbl">Contoh perintah</span><div class="prompt-chips"><button type="button" class="chip" data-prompt="Gabungkan semua PDF di folder ini, urutkan berdasarkan nama file, kemudian kompres hasilnya."><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/></svg><span>Gabung &amp; kompres folder</span></button><button type="button" class="chip" data-prompt="Cari semua PDF lebih dari 20 MB, kompres, dan simpan hasilnya ke folder Compressed."><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/></svg><span>Kompres PDF di atas 20 MB</span></button><button type="button" class="chip" data-prompt="Beri watermark &#x27;RAHASIA&#x27; ke semua dokumen di folder ini."><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/></svg><span>Watermark RAHASIA</span></button><button type="button" class="chip" data-prompt="Beri nomor halaman pada semua PDF di folder ini."><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/></svg><span>Beri nomor halaman</span></button><button type="button" class="chip" data-prompt="Ubah semua dokumen Word di folder ini ke PDF."><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/></svg><span>Word ke PDF</span></button></div></div>
     </div>
-    <div class="agent-dag-stage">
+    <div class="agent-dag-stage scroller">
       <div id="plan-empty-placeholder" class="empty"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="h-agent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bff"/><stop offset="1" stop-color="#4b35d6"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#h-agent)"/><path d="M20 44L32 24 M32 24l13 17 M20 44l25-3" stroke="#cfc4ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g class="m1"><path d="M32 12l2.9 8.1L43 23l-8.1 2.9L32 34l-2.9-8.1L21 23l8.1-2.9z" fill="#ffffff"/></g><g class="m2"><path d="M20 38.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 0 1 0-11z" fill="#ffffff"/><path d="M45 35.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 0 1 0-11z" fill="#ffffff"/></g></svg><h3>Belum ada rencana</h3><p>Pilih contoh perintah atau tulis instruksi, lalu klik Susun Rencana.</p></div>
       <div id="plan-container" class="hidden">
         <div class="plan-header"><div><h2>Rencana kerja</h2><p id="plan-summary" class="note"></p></div><div class="head-actions"><button type="button" id="btn-clear-plan" class="btn btn-secondary">Hapus rencana</button><button type="button" id="btn-execute-plan" class="btn btn-primary">Jalankan Rencana</button></div></div>
         <div id="plan-steps-list" class="steps-timeline"></div>
-        <div id="execution-result-card" class="execution-result-card hidden"></div>
+        <div id="execution-result-box" class="fold hidden"><div id="execution-result-card" class="execution-result-card"></div></div>
       </div>
     </div>
   </section>
 
   <section id="tab-history" class="tab-content sheet-page" aria-label="Log Audit">
     <div class="page-head"><div><h2>Log Audit</h2><p class="note">Hanya metadata operasi yang dicatat. Isi dokumen tidak pernah disimpan.</p></div>
-      <div class="head-actions"><button type="button" id="btn-refresh-audit" class="btn btn-secondary">Muat ulang</button><button type="button" id="btn-clear-audit" class="btn btn-secondary hidden">Kosongkan log</button></div></div>
-    <div id="audit-table-stage" class="table-stage hidden"><table class="audit-table"><thead><tr><th>Waktu</th><th>Operasi</th><th>File masuk</th><th>File keluar</th><th>Durasi</th><th>Status</th></tr></thead><tbody id="audit-table-body"></tbody></table></div>
+      <div class="head-actions"><button type="button" id="btn-refresh-audit" class="btn btn-secondary btn-icon"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1 M19 3.5v4h-4"/></svg>Muat ulang</button><button type="button" id="btn-clear-audit" class="btn btn-secondary hidden">Kosongkan log</button></div></div>
+    <div id="audit-table-stage" class="table-stage scroller hidden"><table class="audit-table"><thead><tr><th>Waktu</th><th>Operasi</th><th>File masuk</th><th>File keluar</th><th>Durasi</th><th>Status</th></tr></thead><tbody id="audit-table-body"></tbody></table></div>
+    <div id="audit-loading" class="table-skeleton hidden" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div id="audit-empty" class="empty hidden"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="h-history" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dee7"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#h-history)"/><path d="M17 19h18 M17 27h14 M17 35h9 M17 43h7" stroke="#8a93a3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 27a12.5 12.5 0 1 1 0 25a12.5 12.5 0 0 1 0-25z" fill="#0a84ff"/><g class="m1"><path d="M40 33v6.5l4.5 2.5" stroke="#ffffff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><h3>Belum ada aktivitas</h3><p>Operasi yang Anda jalankan akan tercatat di sini.</p></div>
     <div id="audit-error" class="empty hidden"><h3>Log audit tidak bisa dimuat.</h3><p></p><button type="button" class="btn btn-secondary" data-retry="audit">Coba lagi</button></div>
   </section>
 
   <section id="tab-system" class="tab-content sheet-page" aria-label="Status Sistem">
     <div class="page-head"><div><h2>Status Sistem</h2><p class="note">Semua pemrosesan berlangsung di komputer ini.</p></div>
-      <div class="head-actions"><button type="button" id="btn-refresh-health" class="btn btn-secondary">Periksa ulang</button></div></div>
-    <div id="system-grid" class="system-grid">
+      <div class="head-actions"><button type="button" id="btn-refresh-health" class="btn btn-secondary btn-icon"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1 M19 3.5v4h-4"/></svg>Periksa ulang</button></div></div>
+    <div id="system-grid" class="system-grid scroller">
       <div><h4>Keamanan & jaringan</h4>
       <div class="form-card"><div class="status-item"><span class="tile sm" style="--a:#62e08a;--b:#1fa94f"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8-7 10c-4-2-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="label">Mode luring</span><span id="sys-airgap" class="val skeleton"></span></div><div class="status-item"><span class="tile sm" style="--a:#a9adb6;--b:#6b7079"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/></svg></span><span class="label">Koneksi AI cloud</span><span id="sys-cloud" class="val skeleton"></span></div></div>
       <h4>Batas akses folder</h4>
@@ -324,25 +330,28 @@
 </main>
 
 <nav class="dock" id="dock" aria-label="Halaman">
+  <div class="dock-row"><i class="dock-mark hidden" id="dock-mark"></i>
   <button type="button" class="nav-tab dock-item" data-page="pages" aria-label="Halaman PDF"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-pages" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a7a"/><stop offset="1" stop-color="#e8402a"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-pages)"/><g class="m1"><path d="M22 18h17a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3V21a3 3 0 0 1 3-3z" fill="#ffd3c8"/></g><g class="m2"><path d="M27 13h12l8 8v21a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#ffffff"/><path d="M39 13l8 8h-6a2 2 0 0 1-2-2z" fill="#ffb7a8"/><path d="M29 27h13 M29 32h13 M29 37h8" stroke="#e8402a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="dock-label">Halaman PDF</span><i class="work"><i></i></i></button>
   <button type="button" class="nav-tab dock-item" data-page="convert" aria-label="Konversi"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-convert" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fe39a"/><stop offset="1" stop-color="#17974a"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-convert)"/><path d="M27 21h7l6 6v13a2.5 2.5 0 0 1-2.5 2.5h-10.500a2.500 2.500 0 0 1-2.500-2.500V23.500a2.500 2.500 0 0 1 2.500-2.500z" fill="#ffffff"/><path d="M34 21l6 6h-4.500a1.500 1.500 0 0 1-1.500-1.500z" fill="#a9e8c1"/><g class="m1"><path d="M14.500 34a17.500 17.500 0 0 1 29-14.500 M44.500 12.500v8h-8 M49.500 30a17.500 17.500 0 0 1-29 14.500 M19.500 51.500v-8h8" stroke="#ffffff" stroke-width="3.600" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="dock-label">Konversi</span><i class="work"><i></i></i></button>
-  <button type="button" class="nav-tab dock-item" data-page="content" aria-label="Konten"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-content" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc861"/><stop offset="1" stop-color="#ee7a0c"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-content)"/><path d="M20 13h16l9 9v26a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#ffffff"/><path d="M36 13l9 9h-7a2 2 0 0 1-2-2z" fill="#ffd9a3"/><path d="M23 27h13 M23 33h10 M23 39h6" stroke="#ee7a0c" stroke-width="2.400" fill="none" stroke-linecap="round"/><g class="m1"><path d="M46.500 29.500l5.500 5.500-13.500 13.500-7 1.500 1.500-7z" fill="#3b3f4a" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></g></svg><span class="dock-label">Konten</span><i class="work"><i></i></i></button>
+  <button type="button" class="nav-tab dock-item" data-page="content" aria-label="Konten"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-content" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc861"/><stop offset="1" stop-color="#ee7a0c"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-content)"/><path d="M20 13h16l9 9v26a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#ffffff"/><path d="M36 13l9 9h-7a2 2 0 0 1-2-2z" fill="#ffd9a3"/><path d="M23 27h13 M23 33h10 M23 39h6" stroke="#ee7a0c" stroke-width="2.400" fill="none" stroke-linecap="round"/><g class="m2"><path d="M22 45h9" stroke="#ee7a0c" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><g class="m1"><path d="M46.500 29.500l5.500 5.500-13.500 13.500-7 1.500 1.500-7z" fill="#3b3f4a" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></g></svg><span class="dock-label">Konten</span><i class="work"><i></i></i></button>
   <button type="button" class="nav-tab dock-item" data-page="agent" aria-label="Agen"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-agent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bff"/><stop offset="1" stop-color="#4b35d6"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-agent)"/><path d="M20 44L32 24 M32 24l13 17 M20 44l25-3" stroke="#cfc4ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g class="m1"><path d="M32 12l2.9 8.1L43 23l-8.1 2.9L32 34l-2.9-8.1L21 23l8.1-2.9z" fill="#ffffff"/></g><g class="m2"><path d="M20 38.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 0 1 0-11z" fill="#ffffff"/><path d="M45 35.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 0 1 0-11z" fill="#ffffff"/></g></svg><span class="dock-label">Agen</span><i class="work"><i></i></i></button>
   <button type="button" class="nav-tab dock-item" data-page="history" aria-label="Log Audit"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-history" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dee7"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-history)"/><path d="M17 19h18 M17 27h14 M17 35h9 M17 43h7" stroke="#8a93a3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 27a12.5 12.5 0 1 1 0 25a12.5 12.5 0 0 1 0-25z" fill="#0a84ff"/><g class="m1"><path d="M40 33v6.5l4.5 2.5" stroke="#ffffff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="dock-label">Log Audit</span><i class="work"><i></i></i></button>
   <button type="button" class="nav-tab dock-item" data-page="system" aria-label="Status Sistem"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-system" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59616f"/><stop offset="1" stop-color="#23272f"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-system)"/><path d="M16 42a17 17 0 1 1 32 0" stroke="#3ddc84" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M42.5 24.5a17 17 0 0 1 5.5 17.5" stroke="#ff9f0a" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g class="m1"><path d="M32 38l7-10" stroke="#ffffff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M32 34.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7z" fill="#ffffff"/></svg><span class="dock-label">Status Sistem</span><i class="work"><i></i></i></button>
   <span class="dock-line" aria-hidden="true"></span>
   <button type="button" class="dock-item" id="dock-spot" aria-label="Cari alat"><svg class="app" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g-spot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fc3ff"/><stop offset="1" stop-color="#1268e8"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g-spot)"/><g class="m1"><path d="M29 17a12 12 0 1 1 0 24a12 12 0 0 1 0-24z" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 38l9 9" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="dock-label">Cari alat</span></button>
+  </div>
 </nav>
 </div>
 
-<aside id="control-center" class="cc" aria-label="Pusat kontrol">
+<aside id="control-center" class="cc hidden" aria-label="Pusat kontrol">
   <button type="button" id="btn-toggle-theme" class="cc-tile"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg></span><span class="cc-txt"><b>Mode gelap</b><small class="cc-state">Mati</small></span></button>
   <button type="button" id="btn-toggle-layout" class="cc-tile"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg></span><span class="cc-txt"><b>Tampilan ikon</b><small class="cc-state">Mati</small></span></button>
   <button type="button" id="btn-toggle-dock" class="cc-tile on"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18v5H3z M7 15v-4h4v4 M13 15V8h5v7"/></svg></span><span class="cc-txt"><b>Ikon membesar</b><small class="cc-state">Nyala</small></span></button>
+  <button type="button" id="btn-toggle-motion" class="cc-tile"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9 M4 12h5 M4 16h9"/><path d="M17 7v10 M20.5 7v10"/></svg></span><span class="cc-txt"><b>Kurangi gerakan</b><small class="cc-state">Mati</small></span></button>
   <div class="cc-tile on static"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8-7 10c-4-2-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="cc-txt"><b>Mode luring</b><small>Selalu aktif</small></span></div>
 </aside>
 
-<div id="spotlight" class="spotlight hidden" role="dialog" aria-label="Cari alat"><div class="spot-box"><div class="spot-field"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z"/><path d="M15.5 15.5l4.5 4.5"/></svg><input type="text" id="spot-input" placeholder="Cari alat atau halaman" aria-label="Cari alat atau halaman"></div><div id="spot-results" class="spot-results"></div></div></div>
+<div id="spotlight" class="spotlight hidden" role="dialog" aria-label="Cari alat"><div class="spot-box"><div class="spot-field"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z"/><path d="M15.5 15.5l4.5 4.5"/></svg><input type="text" id="spot-input" placeholder="Cari alat atau halaman" aria-label="Cari alat atau halaman"></div><div class="fold" id="spot-fold"><div id="spot-results" class="spot-results scroller"></div></div></div></div>
 
 <div id="modal-confirm" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Lanjutkan tindakan permanen?">
   <div class="modal-box"><span class="modal-icon warn"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z M12 10v4.5 M12 17.3h.01"/></svg></span><h3 id="modal-title">Lanjutkan tindakan permanen?</h3>
@@ -351,7 +360,7 @@
   </div>
 </div>
 <div id="modal-save-confirm" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Simpan dokumen">
-  <div class="modal-box"><span class="modal-icon save"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M8 11.5l4 4 4-4 M5 20h14"/></svg></span><h3>Simpan dokumen</h3>
+  <div class="modal-box"><span class="modal-icon save"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M12 4v11 M8 11.5l4 4 4-4"/><path d="M5 20h14"/></svg></span><h3>Simpan dokumen</h3>
     <p>Periksa nama file sebelum disimpan. Ukuran: <strong id="save-modal-size">0 KB</strong></p>
     <div class="field"><label for="save-modal-filename">Nama file</label><input type="text" id="save-modal-filename" class="text-input" placeholder="nama_dokumen.pdf"></div>
     <div class="modal-actions"><button type="button" id="btn-save-modal-cancel" class="btn btn-secondary">Batal</button><button type="button" id="btn-save-modal-confirm" class="btn btn-primary">Simpan</button></div>
@@ -359,8 +368,9 @@
 </div>
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-<script src="/static/app.js?v=6.0"></script>
-<script src="/static/macos.js?v=6.0"></script>
-<script src="/static/desktop.js?v=6.0"></script>
+<script src="/static/motion.js?v=7.0"></script>
+<script src="/static/app.js?v=7.0"></script>
+<script src="/static/macos.js?v=7.0"></script>
+<script src="/static/desktop.js?v=7.0"></script>
 </body>
 </html>

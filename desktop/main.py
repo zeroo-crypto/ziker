@@ -6,6 +6,7 @@ Run from the project folder: python -m desktop.main
 
 import ctypes
 import threading
+import time
 from ctypes import wintypes
 from urllib.parse import urlencode
 
@@ -19,6 +20,7 @@ TITLE = "ZEROo PDF Agent"
 MIN_SIZE = (960, 640)
 DEFAULT_SIZE = (1280, 800)
 BACKGROUND = {"light": "#f1f3f8", "dark": "#2a2b31"}  # --bar in styles.css, so no white screen appears first
+FADE_OUT = 0.16  # seconds; a little longer than --m-quick in motion.css (L2)
 CLOSE_WHILE_BUSY = "Proses masih berjalan. Tutup dan batalkan?"
 
 ERROR_ALREADY_EXISTS = 183
@@ -120,6 +122,37 @@ def may_close(window) -> bool:
     return not audit_logger.running or window.create_confirmation_dialog(TITLE, CLOSE_WHILE_BUSY)
 
 
+def tell_page(window, script: str) -> bool:
+    """Runs a script in the page. Only for the thread of the window, so it waits for no answer."""
+    page = window.native.webview.CoreWebView2
+    if page is not None:
+        page.ExecuteScriptAsync(script)
+    return page is not None
+
+
+def is_minimized(window) -> bool:
+    return window.native.WindowState.ToString() == "Minimized"
+
+
+def rest_when_minimized(window):
+    """Handler for Resize. WebView2 keeps drawing a minimized page, so the page is told to pause its loops."""
+    asleep = False
+
+    def on_resize(sender, args):
+        nonlocal asleep
+        if is_minimized(window) != asleep:
+            asleep = not asleep
+            tell_page(window, f"window.setAsleep?.({str(asleep).lower()})")
+
+    return on_resize
+
+
+def fade_out(window) -> None:
+    """L2: the page fades before the window goes."""
+    if not is_minimized(window) and tell_page(window, "window.closeCurtain?.()"):
+        time.sleep(FADE_OUT)
+
+
 def remember_size(window) -> None:
     form = window.native
     scale = user32.GetDpiForWindow(form.Handle.ToInt64()) / 96
@@ -162,6 +195,7 @@ def main() -> None:
                 sender.CoreWebView2.Settings.IsNonClientRegionSupportEnabled = True
 
         window.native.webview.CoreWebView2InitializationCompleted += enable_drag_region
+        window.native.Resize += rest_when_minimized(window)
         frame.remove_title_bar(window.native.Handle.ToInt64())
 
     def start():
@@ -179,6 +213,7 @@ def main() -> None:
             return False
         remember_size(window)
         instance.release()
+        fade_out(window)
 
     window.events.closing += closing
     instance.on_call(lambda: bring_to_front(window))

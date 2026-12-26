@@ -2,53 +2,81 @@
 // Halaman dan alat diatur oleh app.js. Pembantu $, $$, byId, show, dan prefs berasal dari sana.
 (() => {
   const root = document.documentElement;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const bar = $(".menubar");
   const dialogOpen = () => $(".modal-overlay:not(.hidden)");
 
   // --- Pusat kontrol ---
-  // Setiap tombol: ubah tampilan, tampilkan keadaannya, lalu ingat.
+  // Setiap tombol: ubah tampilan, tampilkan keadaannya, lalu ingat. apply(nilai, saat dibuka).
   function toggle(button, key, [on, off], start, apply) {
-    const set = value => {
-      apply(value);
+    const set = (value, first = false) => {
+      apply(value, first);
       button.classList.toggle("on", value);
       button.setAttribute("aria-pressed", String(value));
-      $(".cc-state", button).textContent = value ? "Nyala" : "Mati";
+      swap($(".cc-state", button), value ? "Nyala" : "Mati"); // M10
     };
     let value = prefs.get(key) ? prefs.get(key) === on : start;
-    set(value);
+    set(value, true);
     button.addEventListener("click", () => { value = !value; set(value); prefs.set(key, value ? on : off); });
   }
   let magnify = true;
-  toggle(byId("btn-toggle-theme"), "theme", ["dark", "light"], false, dark => { root.dataset.theme = dark ? "dark" : "light"; });
-  toggle(byId("btn-toggle-layout"), "layout", ["icons", "list"], false, icons => byId("workbench-container").classList.toggle("catalog-mode", icons));
+  const setTheme = dark => { root.dataset.theme = dark ? "dark" : "light"; };
+  toggle(byId("btn-toggle-theme"), "theme", ["dark", "light"], false, (dark, first) => (first ? setTheme(dark) : crossfade(setTheme, dark))); // L3
+  toggle(byId("btn-toggle-layout"), "layout", ["icons", "list"], false, setLayout);
   toggle(byId("btn-toggle-dock"), "dock_magnify", ["on", "off"], true, on => { magnify = on; });
+
+  // Pengaturan Windows selalu menang: kalau "Efek animasi" dimatikan di sana, ubin ini hanya memberi tahu.
+  const btnMotion = byId("btn-toggle-motion");
+  toggle(btnMotion, "motion", ["reduced", "full"], false, reduceMotion);
+  function followSystem() {
+    btnMotion.disabled = systemMotion.matches;
+    if (systemMotion.matches) $(".cc-state", btnMotion).textContent = "Mengikuti Windows";
+    else $(".cc-state", btnMotion).textContent = btnMotion.classList.contains("on") ? "Nyala" : "Mati";
+  }
+  systemMotion.addEventListener("change", followSystem);
+  followSystem();
 
   const cc = byId("control-center");
   const btnCc = byId("btn-cc");
-  const setCc = on => { cc.classList.toggle("open", on); btnCc.setAttribute("aria-expanded", String(on)); };
-  btnCc.addEventListener("click", () => setCc(!cc.classList.contains("open")));
+  const setCc = on => {
+    if (on === isOpen(cc)) return;
+    btnCc.setAttribute("aria-expanded", String(on));
+    if (on) appear(cc, { transform: "translateY(-10px) scale(.96)" }, { time: "slide", ease: "spring" }); // M7
+    else vanish(cc, { transform: "translateY(-6px)" }); // M8
+  };
+  btnCc.addEventListener("click", () => setCc(!isOpen(cc)));
 
-  // --- Bilah bawah ---
+  // --- Bilah bawah (D1, D2) ---
   const dock = byId("dock");
   const icons = $$(".dock-item", dock);
-  dock.addEventListener("pointermove", e => {
-    if (!magnify || e.pointerType === "touch" || calm.matches) return;
-    icons.forEach(item => {
-      const box = item.getBoundingClientRect();
+  dock.addEventListener("pointermove", perFrame(e => {
+    if (!magnify || e.pointerType === "touch" || reduced() || !dock.matches(":hover")) return;
+    dock.classList.add("following");
+    icons.map(item => item.getBoundingClientRect()).forEach((box, i) => {
       const distance = (e.clientX - box.left - box.width / 2) / 70;
-      item.style.setProperty("--s", (1 + .18 * Math.exp(-(distance ** 2))).toFixed(3));
+      icons[i].style.setProperty("--s", (1 + .18 * Math.exp(-(distance ** 2))).toFixed(3));
     });
+  }));
+  dock.addEventListener("pointerleave", () => {
+    dock.classList.remove("following");
+    icons.forEach(item => item.style.removeProperty("--s"));
   });
-  dock.addEventListener("pointerleave", () => icons.forEach(item => item.style.removeProperty("--s")));
 
   // --- Menu ---
   const menus = $$(".menu");
-  const setMenu = menu => menus.forEach(m => {
-    m.classList.toggle("open", m === menu);
-    $(".menu-title", m).setAttribute("aria-expanded", String(m === menu));
-  });
+  const setMenu = menu => {
+    const open = $(".menu.open");
+    if (menu === open || (!menu && $(".menu-pop .chosen"))) return; // pilihannya sedang berkedip, menutup sendiri sesudahnya
+    bar.classList.toggle("switching", Boolean(open && menu)); // M3
+    menus.forEach(m => {
+      m.classList.toggle("open", m === menu);
+      $(".menu-title", m).setAttribute("aria-expanded", String(m === menu));
+    });
+  };
   menus.forEach((menu, i) => {
-    $(".menu-title", menu).addEventListener("click", () => setMenu(menu.classList.contains("open") ? null : menu));
+    const title = $(".menu-title", menu);
+    const flick = () => setMenu(menu.classList.contains("open") ? null : menu);
+    title.addEventListener("pointerdown", e => { if (e.button === 0) flick(); }); // M1: saat ditekan, bukan saat dilepas
+    title.addEventListener("click", e => { if (!e.detail) flick(); }); // Enter dan Spasi
     menu.addEventListener("pointerenter", () => { if ($(".menu.open")) setMenu(menu); });
     menu.addEventListener("keydown", e => {
       const items = $$("[role=menuitem]", menu);
@@ -72,7 +100,7 @@
     spot: openSpot,
     theme: () => byId("btn-toggle-theme").click(),
     layout: () => byId("btn-toggle-layout").click(),
-    inspector: () => byId("workbench-container").classList.toggle("inspector-hidden"),
+    inspector: toggleInspector,
     page: key => showPage(key),
     tool: key => openTool(key),
     next: () => showPage(pageKeys[(pageKeys.indexOf(page) + 1) % pageKeys.length]),
@@ -87,7 +115,9 @@
     }
   };
   $$("[data-cmd]").forEach(b => b.addEventListener("click", () => {
-    setMenu(null);
+    // M5: pekerjaannya langsung berjalan, menunya berkedip sekali lalu menutup.
+    b.classList.add("chosen");
+    setTimeout(() => { b.classList.remove("chosen"); setMenu(null); }, reduced() ? 0 : ms("blink") * 2);
     const [name, value] = b.dataset.cmd.split(":");
     run[name](value);
   }));
@@ -100,40 +130,57 @@
     ...$$(".tool-btn").map(b => ({ name: $(".tool-name", b).textContent, kind: PAGES[b.dataset.category], key: b.dataset.tool, open: () => openTool(b.dataset.tool), icon: $(".tile", b) })),
     ...$$(".nav-tab").map(b => ({ name: PAGES[b.dataset.page], kind: "Halaman", key: b.dataset.page, open: () => showPage(b.dataset.page), icon: $(".app", b) }))
   ];
+  const spotBox = $(".spot-box", spot);
+  const spotMark = document.createElement("i");
+  spotMark.className = "spot-mark hidden";
   let selected = 0;
+  const choices = () => $$("button", spotList);
+  function select(index, still = false) { // N3
+    selected = Math.max(0, Math.min(index, choices().length - 1));
+    choices().forEach((b, i) => b.classList.toggle("sel", i === selected));
+    glide(spotMark, choices()[selected], { time: "spot", still });
+  }
   function renderSpot() {
     const query = spotInput.value.toLowerCase().trim();
     const hits = entries.filter(x => !query || x.name.toLowerCase().includes(query) || x.key.includes(query)).slice(0, 8);
-    selected = Math.max(0, Math.min(selected, hits.length - 1));
-    spotList.replaceChildren(...hits.map((x, i) => {
+    spotList.replaceChildren(spotMark, ...hits.map(x => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = i === selected ? "sel" : "";
       button.innerHTML = `<span>${escapeHtml(x.name)}</span><small>${escapeHtml(x.kind)}</small>`;
       button.prepend(x.icon.cloneNode(true));
       button.addEventListener("click", () => { closeSpot(); x.open(); });
       return button;
     }));
-    if (!hits.length) spotList.innerHTML = "<p>Tidak ada alat dengan nama itu.</p>";
+    if (!hits.length) spotList.insertAdjacentHTML("beforeend", "<p>Tidak ada alat dengan nama itu.</p>");
   }
   function openSpot() {
     if (dialogOpen()) return;
     setCc(false);
     setMenu(null);
-    spotInput.value = "";
-    selected = 0;
-    renderSpot();
-    show(spot, true);
+    if (!isOpen(spot)) {
+      spotInput.value = "";
+      renderSpot();
+      spot.classList.remove("hidden");
+      settle(spot);
+      enter(spotBox, { transform: "translateY(-8px) scale(.96)" }, { ease: "spring" }); // N1
+      select(0, true);
+    }
     spotInput.focus();
   }
-  function closeSpot() { show(spot, false); }
+  function closeSpot() { // N2. Latarnya ikut menunggu sampai kotaknya selesai pergi.
+    if (!isOpen(spot)) return;
+    vanish(spot, { opacity: 1 });
+    leave(spotBox, { transform: "scale(.98)" });
+  }
   byId("dock-spot").addEventListener("click", openSpot);
-  spotInput.addEventListener("input", () => { selected = 0; renderSpot(); });
+  spotInput.addEventListener("input", () => {
+    resize(byId("spot-fold"), renderSpot, { time: "spot" });
+    select(0);
+  });
   spotInput.addEventListener("keydown", e => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      selected += e.key === "ArrowDown" ? 1 : -1;
-      renderSpot();
+      select(selected + (e.key === "ArrowDown" ? 1 : -1));
       $(".sel", spotList)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter") $(".sel", spotList)?.click();
   });
@@ -147,8 +194,13 @@
   // --- Pintasan (R13) ---
   function closeTopLayer() {
     if (dialogOpen()) $(".btn-secondary", dialogOpen()).click();
-    else if (!spot.classList.contains("hidden")) closeSpot();
-    else { setMenu(null); setCc(false); }
+    else if (isOpen(spot)) closeSpot();
+    else {
+      const opener = $(".menu.open .menu-title") || (isOpen(cc) && btnCc);
+      setMenu(null);
+      setCc(false);
+      if (opener) opener.focus();
+    }
   }
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") return closeTopLayer();
@@ -167,10 +219,64 @@
     }
   });
 
+  // --- Usap dua jari ke samping di touchpad (W6) ---
+  const main = byId("desktop");
+  const SWIPE_FAR = .3; // bagian lebar halaman yang harus dilewati untuk pindah
+  const SWIPE_REST = 90; // touchpad tidak memberi tahu saat jari diangkat, jadi dianggap lepas setelah diam sebentar (ms)
+  let swipe = null, swallow = 0;
+
+  function startSwipe(side) {
+    const next = pageKeys[pageKeys.indexOf(page) + side];
+    const same = TOOL_PAGES.includes(page) && TOOL_PAGES.includes(next);
+    const section = sectionOf(page);
+    // Antarhalaman alat bingkainya diam, hanya isinya yang mengikuti jari (W5).
+    const moving = same ? [...toolButtons.filter(isOpen), byId("tool-mark"), byId(`pane-${tool}`)] : [section];
+    const peek = next && !same ? sectionOf(next) : null;
+    peek?.classList.add("peek");
+    return { side, next, moving, peek, width: main.clientWidth, x: 0 };
+  }
+  function drawSwipe() {
+    const { side, next, moving, peek, width, x } = swipe;
+    const at = next ? x : x / 5; // di ujung, halaman hanya sedikit tertarik
+    moving.forEach(el => hold(el, `translateX(${-at * side}px)`));
+    if (peek) hold(peek, `translateX(${(width - at) * side}px)`);
+  }
+  function endSwipe() {
+    const { side, next, moving, peek, width, x } = swipe;
+    swipe = null;
+    swallow = performance.now();
+    if (next && x > width * SWIPE_FAR) return showPage(next, null, true);
+    moving.forEach(el => enter(el));
+    if (peek) leave(peek, { transform: `translateX(${100 * side}%)`, opacity: 1 }, { time: "base", ease: "out" }).then(() => peek.classList.remove("peek"));
+  }
+  let rest = 0;
+  main.addEventListener("wheel", e => {
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (e.ctrlKey || e.shiftKey || reduced() || (!swipe && !sideways)) return;
+    if (performance.now() - swallow < SWIPE_REST) { swallow = performance.now(); return; } // sisa laju dari usapan sebelumnya
+    if (!swipe) {
+      for (let el = e.target; el !== main; el = el.parentElement) if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+      swipe = startSwipe(Math.sign(e.deltaX));
+    }
+    e.preventDefault();
+    swipe.x = Math.max(0, Math.min(swipe.width, swipe.x + e.deltaX * swipe.side * (e.deltaMode ? 16 : 1)));
+    clearTimeout(rest);
+    if (swipe.x === swipe.width && swipe.next) return endSwipe();
+    drawSwipe();
+    rest = setTimeout(endSwipe, SWIPE_REST);
+  }, { passive: false });
+
   // --- Jam ---
   const clock = byId("mb-clock");
   const day = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short" });
-  const tick = () => { const now = new Date(); clock.textContent = `${day.format(now).replace(",", "")} ${clockTime.format(now).replace(":", ".")}`; };
-  tick();
+  clock.innerHTML = "<span></span> <span></span>";
+  const [clockDay, clockMinute] = clock.children;
+  const tick = first => {
+    const now = new Date(), minute = clockTime.format(now).replace(":", ".");
+    clockDay.textContent = day.format(now).replace(",", "");
+    if (first) clockMinute.textContent = minute;
+    else swap(clockMinute, minute, { rise: true, time: "base" }); // M11
+  };
+  tick(true);
   setInterval(tick, 10000);
 })();
