@@ -33,6 +33,7 @@ venv/
 *.sqlite*
 
 # Pengaturan pribadi komputer dan editor
+*.url
 *.reg
 .vscode/
 .idea/
