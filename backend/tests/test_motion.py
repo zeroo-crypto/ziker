@@ -7,7 +7,7 @@ from pathlib import Path
 
 STATIC = Path(__file__).parents[1] / "app" / "static"
 HTML, CSS, MOTION_CSS = ((STATIC / name).read_text(encoding="utf-8") for name in ("index.html", "styles.css", "motion.css"))
-SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "macos.js", "desktop.js")}
+SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "macos.js", "desktop.js")}
 SPEC = (STATIC.parents[2] / "docs" / "MOTION_SPEC.md").read_text(encoding="utf-8")
 RULES = re.sub(r"/\*.*?\*/", "", MOTION_CSS, flags=re.S)
 TOKENS = dict(re.findall(r"--([me]-[\w-]+):([^;}]+)", RULES[RULES.index(":root{"):RULES.index("[data-motion")]))

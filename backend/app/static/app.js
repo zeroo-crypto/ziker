@@ -151,12 +151,21 @@ function openDialog(modal, firstFocus) {
   const before = document.activeElement, box = $(".modal-box", modal);
   appear(modal, {}, { time: "slide" });
   enter(box, { transform: "scale(.92)" }, { time: "slide", ease: "spring" });
-  $$(".app-main,.dock").forEach(el => { el.inert = true; });
+  const behind = $$(".app-main,.dock,.menu,#btn-cc"); // tombol jendela tetap bisa ditekan
+  const stay = e => { // fokus berputar di dalam dialog
+    if (e.key !== "Tab") return;
+    const stops = $$("button,input", box), at = stops.indexOf(document.activeElement);
+    e.preventDefault();
+    stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+  };
+  behind.forEach(el => { el.inert = true; });
+  document.addEventListener("keydown", stay);
   firstFocus.focus();
   return () => {
+    document.removeEventListener("keydown", stay);
     leave(box, { transform: "scale(.97)" });
     vanish(modal);
-    $$(".app-main,.dock").forEach(el => { el.inert = false; });
+    behind.forEach(el => { el.inert = false; });
     before?.focus?.();
   };
 }
@@ -181,11 +190,11 @@ function confirmAction({ title, text, proceed }) {
 const CHECK = "M5 12.5l4.5 4.5L19 7.5", CROSS = "M7 7l10 10 M17 7L7 17";
 const mark = (path, className = "") => `<svg class="ui ${className}" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 
-/** Tiga wajah dalam satu tombol: siap, memproses, berhasil. Lebarnya mengikuti yang terpanjang. */
-function addFaces(button, busy, done = "Selesai") {
+/** Empat wajah dalam satu tombol: siap, memproses, berhasil, gagal. Lebarnya mengikuti yang terpanjang. */
+function addFaces(button, busy, done = "Selesai", fail = "Gagal") {
   button.classList.add("faced");
   button.innerHTML = `<span class="face face-ready">${button.innerHTML}</span>
-    <span class="face face-work"><span class="spot"><i class="ring"></i>${mark(CHECK, "tick")}</span><span class="face-text"><span class="busy">${busy}</span><span class="done">${done}</span></span></span>`;
+    <span class="face face-work"><span class="spot"><i class="ring"></i>${mark(CHECK, "tick")}${mark(CROSS, "cross")}</span><span class="face-text"><span class="busy">${busy}</span><span class="done">${done}</span><span class="fail">${fail}</span></span></span>`;
 }
 
 function setBusy(button, busy) {
@@ -194,9 +203,9 @@ function setBusy(button, busy) {
   button.setAttribute("aria-busy", String(busy));
 }
 
-function setDone(button, time = "hold") {
-  button.dataset.face = "done";
-  setTimeout(() => { if (button.dataset.face === "done") delete button.dataset.face; }, ms(time));
+function setDone(button, time = "hold", face = "done") {
+  button.dataset.face = face;
+  setTimeout(() => { if (button.dataset.face === face) delete button.dataset.face; }, ms(time));
 }
 
 // --- Isian yang keliru (F2) ---
@@ -442,19 +451,18 @@ const TOOLS = {
   rotate: { url: "rotate", name: f => `rotated_${f}`, extra: () => ({ degrees: angle() }), busy: "Memutar…", failed: "Gagal memutar" },
   reorder: {
     url: "reorder", name: f => `reordered_${f}`, fields: { new_order: "reorder-seq" }, clear: ["reorder-seq"],
-    need: ["reorder-seq", "Tulis urutan halaman yang baru, misalnya 3, 1, 2."],
-    hint: ["reorder-helper", n => `${PAGE_COUNT(n)} Tulis semua nomornya dalam urutan baru${n > 1 && n < 9 ? `, misalnya ${Array.from({ length: n }, (_, i) => n - i).join(", ")}` : ""}.`],
+    need: ["reorder-seq", "Geser halamannya, atau tulis urutan yang baru, misalnya 3, 1, 2."],
     busy: "Menyusun ulang…", failed: "Gagal menyusun ulang"
   },
   "delete-pages": {
     url: "delete-pages", name: f => `deleted_${f}`, fields: { pages: "delete-pages-input" }, clear: ["delete-pages-input"],
-    need: ["delete-pages-input", "Tulis nomor halaman yang ingin dihapus, misalnya 2, 4."],
-    hint: ["delete-pages-helper", PAGE_COUNT], busy: "Menghapus…", failed: "Gagal menghapus halaman"
+    need: ["delete-pages-input", "Pilih halaman yang ingin dihapus, atau tulis nomornya, misalnya 2, 4."],
+    busy: "Menghapus…", failed: "Gagal menghapus halaman"
   },
   "extract-pages": {
     url: "extract-pages", name: f => `extracted_${f}`, fields: { pages: "extract-pages-input" }, clear: ["extract-pages-input"],
-    need: ["extract-pages-input", "Tulis nomor halaman yang ingin diambil, misalnya 1, 3."],
-    hint: ["extract-pages-helper", PAGE_COUNT], busy: "Mengambil halaman…", failed: "Gagal mengambil halaman"
+    need: ["extract-pages-input", "Pilih halaman yang ingin diambil, atau tulis nomornya, misalnya 1, 3."],
+    busy: "Mengambil halaman…", failed: "Gagal mengambil halaman"
   },
   watermark: {
     url: "watermark", name: f => `watermarked_${f}`,
@@ -520,8 +528,8 @@ function addFiles(t, files, from = null) {
   else reveal(t.reason, false);
   if (!good.length || (good.length > 1 && !t.many)) return;
   const added = good.map(file => ({ file, meta: null }));
+  if (t.key === "metadata" || (t.panel && t.entries.length)) emptyFields(t); // isiannya milik berkas sebelumnya
   t.entries = t.many ? [...t.entries, ...added] : added;
-  if (t.key === "metadata") emptyFields(t);
   hideText(t);
   renderFiles(t);
   if (from) added.slice(0, 6).forEach((entry, i) => land(from, $(".doc-ic", entry.row), i * ms("gap-file")));
@@ -706,6 +714,7 @@ function renderFiles(t) {
     if (pages) $("p", helper).textContent = t.hint[1](pages);
     reveal(helper, Boolean(pages));
   }
+  t.panel?.update();
   updateRunButton(t);
   if (t.key === tool) updateInspector();
 }
@@ -721,6 +730,8 @@ const FIELD_CODES = ["PAGES_NOT_NUMBERS", "PAGES_MISSING", "PAGE_OUT_OF_RANGE", 
 async function runTool(t) {
   if (t.button.disabled) return;
   if (t.need && !byId(t.need[0]).value.trim()) return complain(...t.need);
+  const problem = t.panel?.problem();
+  if (problem) return complain(t.need[0], problem);
   const files = t.entries.map(entry => entry.file);
   const form = new FormData();
   files.forEach(file => form.append(t.many ? "files" : "file", file));
@@ -731,7 +742,7 @@ async function runTool(t) {
   t.running = true;
   updateRunButton(t);
   markWorking();
-  let done = false;
+  let done = false, failed = false;
   try {
     const res = await request(`/api/toolbox/${t.url}`, { method: "POST", body: form });
     if (t.key === "text") {
@@ -748,13 +759,14 @@ async function runTool(t) {
     const saved = Number(res.headers.get("X-Bytes-Saved"));
     if (saved > 0) showToast(`Ukurannya berkurang ${formatBytes(saved)}.`, "success", "Kompresi selesai");
   } catch (error) {
+    failed = error.message !== CANCELED;
     const field = FIELD_CODES.includes(error.code) && (t.need?.[0] || Object.values(t.fields)[0]);
     if (field && t.key === tool && shown(byId(field))) complain(field, error.message);
-    else if (error.message !== CANCELED) showToast(error.message, "error", t.failed);
+    else if (failed) showToast(error.message, "error", t.failed);
   } finally {
     t.running = false;
     updateRunButton(t);
-    if (done) setDone(t.button); // F10
+    if (done || failed) setDone(t.button, "hold", done ? "done" : "fail"); // F10, F11
     markWorking();
     if (page === "history") loadAuditLog(); // A4
   }
@@ -818,7 +830,7 @@ function initTools() {
   ["watermark-text", "watermark-opacity", "watermark-size", "pagenum-fmt"].forEach(id => byId(id).addEventListener("input", () => updateInspector()));
 
   const copy = byId("btn-copy-text");
-  addFaces(copy, "", "Tersalin");
+  addFaces(copy, "", "Tersalin", "");
   copy.addEventListener("click", () => copyText(byId("text-output").value, copy));
   addEventListener("resize", perFrame(placeMarkers));
   document.fonts.ready.then(placeMarkers);
@@ -1116,7 +1128,7 @@ async function startPlan() {
   } finally {
     agent.running = false;
     updateAgentButtons();
-    if (done) setDone(byId("btn-execute-plan"));
+    setDone(byId("btn-execute-plan"), "hold", done ? "done" : "fail");
     markWorking();
     if (page === "history") loadAuditLog();
   }
@@ -1172,7 +1184,7 @@ function renderReport(report) {
 
   const text = report.extracted_text, copy = byId("btn-agent-copy-text");
   if (copy) {
-    addFaces(copy, "", "Tersalin");
+    addFaces(copy, "", "Tersalin", "");
     copy.addEventListener("click", () => copyText(text, copy));
   }
   byId("btn-agent-save-txt")?.addEventListener("click", () =>

@@ -182,6 +182,18 @@ def inspect_pdf_endpoint(file: UploadFile = File(...)):
         return answer
 
 
+@router.post("/page-images")
+def page_images_endpoint(file: UploadFile = File(...), first: int = Form(1), last: Optional[int] = Form(None)):
+    """
+    Small pictures of the pages first to last. The page asks for them piece by piece.
+    Like /inspect this only looks at a file, so it is not written to the audit log.
+    """
+    with workspace() as work:
+        answer = pdf_engine.page_images(work.save(file, PDF).path, first, last)
+        work.cleanup()
+        return answer
+
+
 @router.post("/split")
 def split_pdf_endpoint(file: UploadFile = File(...), ranges: Optional[str] = Form(None)):
     """

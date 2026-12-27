@@ -2,8 +2,8 @@
 
 Pasangan dari `docs/PRD_APP_DESKTOP.md`. Setiap animasi punya kode. Sebuah kode selesai jika gerak masuk, gerak keluar, dan mode gerak dikurangi sudah diperiksa di layar.
 
-Kolom **Status** menunjukkan keadaan setelah tahap T4 (27 Desember 2026):
-**Selesai** = sesuai spesifikasi dan sudah diperiksa. **Disesuaikan** = selesai, dengan perubahan yang tertulis di kolom Gerakan. **T5** = menunggu thumbnail halaman, yang baru dibuat di tahap T5. **Tidak berlaku** = elemennya sudah tidak ada.
+Kolom **Status** menunjukkan keadaan setelah tahap T5 (27 Desember 2026):
+**Selesai** = sesuai spesifikasi dan sudah diperiksa. **Disesuaikan** = selesai, dengan perubahan yang tertulis di kolom Gerakan. **Tidak berlaku** = elemennya sudah tidak ada.
 
 Penyesuaian terbanyak berasal dari susunan satu jendela (PRD KT2): tidak ada wallpaper, dan bilah bawah menempel di dalam jendela setinggi 72 px. Hasil pemeriksaan tiap kode ada di bagian 8.
 
@@ -63,7 +63,7 @@ Semua token ada di `motion.css`. Durasi dan kurva tidak boleh ditulis di tempat 
   --m-copied: 1500ms;     /* F12 */
   --m-patience: 200ms;    /* A7, I3 */
   /* Jeda antarbagian, dan lama paling panjang untuk satu urutan */
-  --m-gap-list: 20ms;     /* W5 */
+  --m-gap-list: 20ms;     /* W5, P16 */
   --m-gap-info: 25ms;     /* I4 */
   --m-gap-row: 30ms;      /* P11, A6, A8, G9 */
   --m-gap-file: 40ms;     /* P8 */
@@ -203,11 +203,11 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | P13 | Tombol kecil di baris berkas | Santai, Ketuk | Latar memudar masuk, skala 0,9 saat ditekan | `quick`, `press` | Selesai |
 | P14 | Baris berkas | Santai | Latar terang 3%, ikon dokumen miring 2° | `calm-in/out` | Selesai |
 | P15 | Petunjuk dan kolom tambahan | Geser | `expand` dan `collapse` | `base` | Selesai |
-| P16 | Thumbnail halaman muncul | Geser | Memudar masuk berurutan, jeda 20 ms, paling banyak 12 | `base` | T5 |
-| P17 | Halaman ditandai hapus | Ketuk | Skala 0,96, meredup ke 40%, tanda silang tergambar | `release` | T5 |
-| P18 | Halaman batal ditandai | Ketuk | Kebalikan P17 | `quick` | T5 |
-| P19 | Halaman digeser untuk disusun | Geser | Terangkat skala 1,04 dengan bayangan. Halaman lain memberi tempat dengan `flip` | `base` | T5 |
-| P20 | Halaman | Santai | Naik 2 px | `calm-in/out` | T5 |
+| P16 | Thumbnail halaman muncul | Geser | Memudar masuk berurutan, jeda 20 ms, paling banyak 12. Bingkai dan nomornya sudah ada lebih dulu, gambarnya menyusul | `base` | Selesai |
+| P17 | Halaman ditandai hapus | Ketuk | Skala 0,96, meredup ke 40%, tanda silang tergambar. Di Ekstrak: bingkai biru dan tanda centang, tanpa meredup | `release` | Selesai |
+| P18 | Halaman batal ditandai | Ketuk | Kebalikan P17 | `quick` | Selesai |
+| P19 | Halaman digeser untuk disusun | Geser | Terangkat skala 1,04 dengan bayangan. Halaman lain memberi tempat dengan `flip`. Dengan keyboard: Spasi mengangkat dan meletakkan, panah memindahkan, Esc membatalkan | `base` | Selesai |
+| P20 | Halaman | Santai | Naik 2 px | `calm-in/out` | Selesai |
 
 ### F. Formulir dan tombol
 
@@ -223,7 +223,7 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | F8 | Tombol menjadi aktif | Geser | Warna memudar dari abu ke biru | `base` | Selesai |
 | F9 | Memproses | berulang | Teks berganti dengan `swap`, lingkaran kemajuan tampil. Lebar tetap | 900 ms per putaran | Selesai |
 | F10 | Berhasil | Geser | Lingkaran menjadi tanda centang yang tergambar, bertahan 1,2 detik, lalu kembali | `slide` | Selesai |
-| F11 | Gagal | Geser | Tombol kembali siap, notifikasi gagal muncul (N4) | `base` | Selesai |
+| F11 | Gagal | Geser | Tombol memerah dan tanda silang tergambar seperti F10. Tombolnya langsung bisa ditekan lagi, dan tampilannya kembali siap setelah 1,2 detik. Notifikasi gagal muncul (N4) | `slide`, `base` | Selesai |
 | F12 | Salin Teks | Ketuk | Teks berganti "Tersalin" dengan centang selama 1,5 detik | `quick` | Selesai |
 | F13 | Kotak hasil teks | Geser | `expand`, lalu teks memudar masuk | `slide` | Selesai |
 
@@ -339,7 +339,7 @@ Keadaannya hanya ada di satu tempat: atribut `data-motion` pada `<html>`, yang d
 5. Hentikan semua animasi berulang saat aplikasi diperkecil. WebView2 tetap menganggap halamannya tampil, jadi `desktop/main.py` yang memberi tahu halaman lewat `setAsleep()`.
 6. Uji selama 10 detik pada W1, D1, dan S8. Tidak boleh ada tugas di atas 50 ms. Hasil 27 Desember 2026 di aplikasi desktop, dengan 8 berkas terbuka: tidak ada tugas panjang, jarak bingkai tengah 16,7 ms, dan 95% bingkai di bawah 17 ms pada ketiganya.
 
-## 8. Daftar periksa tahap T4
+## 8. Daftar periksa tahap T4 dan T5
 
 Diperiksa 27 Desember 2026. Arti kolomnya, dan cara memeriksanya:
 
@@ -424,11 +424,11 @@ L2, animasi berulang saat diperkecil, dan bagian 7 butir 6 diperiksa di aplikasi
 | P13 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | P14 | [x] | [x] | [x] | – | [x] | [x] | Selesai |
 | P15 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
-| P16 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | T5 |
-| P17 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | T5 |
-| P18 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | T5 |
-| P19 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | T5 |
-| P20 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | T5 |
+| P16 | [x] | [x] | [x] | – | [x] | [x] | Selesai |
+| P17 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
+| P18 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
+| P19 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
+| P20 | [x] | [x] | [x] | – | [x] | [x] | Selesai |
 | F1 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | F2 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | F3 | [x] | [x] | [x] | – | [x] | [x] | Selesai |

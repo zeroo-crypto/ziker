@@ -92,8 +92,12 @@ button:hover,.dropzone:hover{transition-duration:var(--m-release),var(--m-releas
 .btn:hover{transition-duration:var(--m-release),var(--m-base),var(--m-base),var(--m-calm-in),var(--m-base)}
 .segmented button{transition:scale var(--m-release) var(--e-spring),color var(--m-base) var(--e-calm)}
 /* F9, F10, F12: wajah tombol */
-.face,.face-text>*,.face .ring,.face .tick{transition:opacity var(--m-quick) var(--e-calm),visibility var(--m-quick)}
+.face,.face-text>*,.face .spot>*{transition:opacity var(--m-quick) var(--e-calm),visibility var(--m-quick)}
 [data-face="busy"] .ring{animation:fade-dot var(--m-turn) infinite}
+/* P17 dan P18: menandai memakai lama release, membatalkannya quick. P19: bayangan halaman yang terangkat */
+.page-thumb :is(.paper,.page-mark),.sheet::before,.sheet::after{transition:opacity var(--m-quick) var(--e-calm)}
+[aria-selected="true"] :is(.paper,.page-mark),[aria-selected="true"] .sheet::after{transition-duration:var(--m-release)}
+.lifted .sheet::before{transition-duration:var(--m-base)}
 /* P5, P14, G1, G10, A5 */
 .ants{transition:opacity var(--m-base) var(--e-calm)}
 .dropzone.dragover{transition-duration:var(--m-base)}
@@ -157,10 +161,17 @@ html:not([data-motion="reduced"]){
   [data-face="busy"] .ring{animation:turn var(--m-turn) linear infinite}
   .step-card.active-running .step-badge::after{animation:ripple var(--m-work) var(--e-out) infinite}
   :is(.val.skeleton,.table-skeleton i,.loading .paper-lines i)::after{animation:shimmer var(--m-shimmer) linear infinite}
-  /* F10, F12, G5, G6, G7: tanda digambar, garis kemajuan terisi */
-  [data-face="done"] .tick{animation:draw var(--m-slide) var(--e-out) backwards}
+  /* F10, F11, F12, G5, G6, G7: tanda digambar, garis kemajuan terisi */
+  :is([data-face="done"] .tick,[data-face="fail"] .cross){animation:draw var(--m-slide) var(--e-out) backwards}
   :is(.completed .ok-mark,.failed .no-mark){animation:draw var(--m-base) var(--e-out) calc(var(--order,0)*var(--m-gap-part)) backwards}
   .step-progress i{transition:transform var(--m-base) var(--e-out)}
+  /* P17, P18, P20 */
+  .page-thumb .paper{transition:scale var(--m-quick) var(--e-out),opacity var(--m-quick) var(--e-calm)}
+  .page-mark .ui{clip-path:inset(0 100% 0 0);transition:clip-path var(--m-quick) var(--e-out)}
+  .sheet{transition:translate var(--m-calm-out) var(--e-calm),scale var(--m-release) var(--e-spring)}
+  [aria-selected="true"] .page-mark .ui{clip-path:inset(0);transition-duration:var(--m-release)}
+  #pages-delete-pages [aria-selected="true"] .paper{scale:.96;transition-duration:var(--m-release);transition-timing-function:var(--e-spring),var(--e-calm)}
+  .page-thumb.is-pressed .sheet{scale:.97;transition-duration:var(--m-press)}
   /* I6 */
   .wm-text{transition:scale var(--m-quick) var(--e-out),opacity var(--m-quick) var(--e-out)}
   /* I5 */
@@ -192,6 +203,7 @@ html:not([data-motion="reduced"]){
     .dropzone:hover:not(.is-pressed) .drop-icon{scale:1.04;transition-duration:var(--m-calm-in),var(--m-base)}
     .cc-tile:hover .cc-ic .ui{scale:1.04;transition-duration:var(--m-calm-in)}
     .file-item:hover .doc-ic{rotate:2deg;transition-duration:var(--m-calm-in)}
+    .page-grid:not(.sorting) .page-thumb:hover .sheet{translate:0 -2px;transition-duration:var(--m-calm-in),var(--m-release)}
     .chip:hover .ui{rotate:45deg;transition-duration:var(--m-calm-in)}
   }
 

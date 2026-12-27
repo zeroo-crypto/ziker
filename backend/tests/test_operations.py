@@ -51,7 +51,7 @@ def locked_pdf() -> bytes:
 def test_success_and_failure_are_recorded_once(route, field, ext, content, data):
     names = [f"Gaji Budi.{ext}"] * (2 if route == "merge" else 1)
     assert upload(route, field, names, content, data).status_code == 200
-    if route == "inspect":
+    if route in ("inspect", "page-images"):
         assert log() == []  # looking at a file is not an operation
         return
     assert upload(route, field, [f"Gaji Budi.{ext}"] * 2, b"rusak", data).status_code == 400
@@ -118,7 +118,7 @@ def test_wrong_input_is_explained_in_indonesian(route, data, expected):
     assert not ENGLISH.search(detail)
 
 
-@pytest.mark.parametrize("route", [r[0] for r in ROUTES if r[2] == "pdf" and r[0] != "inspect"])
+@pytest.mark.parametrize("route", [r[0] for r in ROUTES if r[2] == "pdf" and r[0] not in ("inspect", "page-images")])
 def test_locked_pdf_is_named_as_locked(route):
     data = next(r[4] for r in ROUTES if r[0] == route)
     field = next(r[1] for r in ROUTES if r[0] == route)

@@ -16,6 +16,9 @@ from PIL import ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 HTML = (ROOT / "backend/app/static/index.html").read_text(encoding="utf-8")
+# Dua garis ini hanya terlihat selama ikonnya bergerak (motion.css), jadi tidak ikut digambar.
+HTML = re.sub(r'(data-ic="ocr".*?)<path class="a2"[^>]*/>', r"\1", HTML)
+HTML = re.sub(r'(data-page="content".*?)<g class="m2">.*?</g>', r"\1", HTML)
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -389,11 +392,100 @@ def system_page(theme):
     return s
 
 
+# --- Gambar halaman untuk Hapus, Ekstrak, dan Susun Ulang (T5) ---
+
+def paper(s, x, y, number, w=79, h=112):
+    """Satu halaman kecil. Isinya bergantian supaya halamannya bisa dibedakan."""
+    s.rect(x, y, w, h, "#ffffff", 2, "ctl_line")
+    if number % 4 == 1:
+        s.rect(x + 9, y + 14, w * .62, 7, "#a9a9b2", 2)
+        s.rect(x + 9, y + 26, w * .4, 4, "#dcdce1", 2)
+        s.rect(x + 9, y + 42, w - 18, 46, "#e4ecfa", 2)
+    else:
+        for i in range(9):
+            s.rect(x + 9, y + 12 + i * 10, (w - 18) * (.55 if (i + number) % 4 == 3 else 1), 4, "#a9a9b2" if not i else "#dcdce1", 2)
+
+
+def page_grid(s, x, y, status, action, order, mark=None, chosen=(), lifted=None):
+    """mark: "hapus" atau "ambil" untuk halaman yang dipilih. lifted: halaman yang sedang digeser."""
+    s.rect(x, y, PANEL, 288, "card", 12, "line", "Panel halaman")
+    s.text(x + 14, y + 23, status, 12, 400, "muted")
+    s.text(x + PANEL - 14, y + 23, action, 12, 500, "accent", "end")
+    s.rect(x + 12, y + 36, PANEL - 24, 1, "line")
+    s.add(f'<clipPath id="k{s.n}"><rect x="{x}" y="{y + 37}" width="{PANEL}" height="250"/></clipPath><g clip-path="url(#k{s.n})">')
+    columns, step = 6, (PANEL - 24) / 6
+    late = []
+    for i, number in enumerate(order):
+        px, py = x + 12 + (i % columns) * step + (step - 79) / 2, y + 48 + (i // columns) * 146
+        if number == lifted:
+            s.rect(px - 4, py - 4, 87, 120, "seg", 6)
+            late.append((px + 26, py + 14, number))
+            continue
+        if number in chosen and mark == "hapus":
+            s.add(f'<g opacity=".4" transform="translate({px + 79 * .02:.2f} {py + 112 * .02:.2f}) scale(.96)">')
+            paper(s, 0, 0, number)
+            s.add("</g>")
+            s.add(f'<circle cx="{px + 39.5}" cy="{py + 56}" r="15" fill="#e0352b"/>')
+            s.path("M7 7l10 10 M17 7L7 17", px + 27.5, py + 44, 1, "#ffffff", 2.6)
+        else:
+            paper(s, px, py, number)
+        if number in chosen and mark == "ambil":
+            s.add(f'<rect x="{px - 3}" y="{py - 3}" width="85" height="118" rx="5" fill="none" stroke="{s.c["accent"]}" stroke-width="3"/>')
+            s.add(f'<circle cx="{px + 74}" cy="{py + 5}" r="10" fill="{s.c["accent"]}"/>')
+            s.path("M5 12.500l4.500 4.500L19 7.500", px + 66.800, py - 2.2, .6, "#ffffff", 3.4)
+        s.text(px + 39.5, py + 129, str(number), 11.5, 600 if number in chosen else 500, "text" if number in chosen else "muted", "middle")
+    for px, py, number in late:
+        s.rect(px - 2, py + 6, 83, 114, "#000000", 6, extra=' opacity=".22"')
+        s.add(f'<g transform="translate({px} {py}) scale(1.04)">')
+        paper(s, 0, 0, number)
+        s.add("</g>")
+        s.text(px + 41, py + 133, str(number), 11.5, 600, "text", "middle")
+    s.add("</g>")
+
+
+def grid_page(theme, tool, title, desc, status, action, label, value, name, button, **grid):
+    s = Screen("Halaman PDF", theme)
+    s.frame()
+    s.sidebar("pages", tool)
+    x = s.heading(tool, title, desc)
+    s.rect(x, 144, PANEL, 56, "card", 14, "ctl_line", "Area berkas", ' stroke-width="1.500" stroke-dasharray="6 5"')
+    s.add(f'<circle cx="{x + 32}" cy="172" r="14" fill="{s.c["accent"]}"/>')
+    s.path("M12 5v14 M5 12h14", x + 24, 164, .66, "#ffffff", 2.4)
+    s.text(x + 58, 176.5, "Pilih file PDF", 13, 600)
+    s.text(x + 58 + width("Pilih file PDF", 13, 600) + 8, 176.5, "atau tarik dan letakkan di sini", 12, 400, "muted")
+    s.files(x, 212, [("Laporan Januari.pdf", "12 halaman · 2,4 MB")])
+    page_grid(s, x, 272, status, action, **grid)
+    end = s.options(x, 572, [(label, value, False), ("Nama file hasil", name, False)])
+    w = width(button, 13, 500) + 34
+    s.button(x + PANEL - w, end + 14, w, button)
+    s.inspector("Laporan Januari.pdf", "Siap diproses", INFO)
+    return s
+
+
+ORDER = list(range(1, 13))
+GRIDS = [
+    ("Hapus halaman", dict(tool="delete-pages", title="Hapus Halaman", desc="Buang halaman yang tidak dibutuhkan dari berkas PDF.",
+                           status="2 dari 12 halaman akan dihapus.", action="Batalkan pilihan", label="Halaman dihapus", value="2, 5",
+                           name="deleted_Laporan Januari.pdf", button="Hapus Halaman Terpilih", order=ORDER, mark="hapus", chosen=(2, 5))),
+    ("Ekstrak halaman", dict(tool="extract-pages", title="Ekstrak Halaman", desc="Ambil beberapa halaman dan simpan ke file PDF baru.",
+                             status="3 dari 12 halaman akan diambil.", action="Batalkan pilihan", label="Halaman diambil", value="1, 3, 4",
+                             name="extracted_Laporan Januari.pdf", button="Ekstrak Halaman", order=ORDER, mark="ambil", chosen=(1, 3, 4))),
+    ("Susun ulang", dict(tool="reorder", title="Susun Ulang Halaman", desc="Geser halaman ke tempat barunya, atau tulis urutan nomornya.",
+                         status="Geser halamannya, atau tekan Spasi lalu tombol panah.", action="Urutan semula", label="Urutan baru",
+                         value="1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12", name="reordered_Laporan Januari.pdf", button="Simpan Urutan Baru",
+                         order=[1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12], lifted=3)),
+]
+
+
 BUILDERS = [pdf_page, convert_page, content_page, agent_page, audit_page, system_page]
 for number, build in enumerate(BUILDERS, 1):
     for suffix, theme in (("", LIGHT), (" gelap", DARK)):
         screen = build(theme)
         (OUT / f"{number:02} {screen.page}{suffix}.svg").write_text(screen.svg(), encoding="utf-8")
+
+for number, (name, parts) in enumerate(GRIDS, 8):
+    for suffix, theme in (("", LIGHT), (" gelap", DARK)):
+        (OUT / f"{number:02} {name}{suffix}.svg").write_text(grid_page(theme, **parts).svg(), encoding="utf-8")
 
 # Ukuran jendela terkecil, dengan proses yang masih berjalan di halaman Konversi
 W, H, BOTTOM, PANEL = 960, 640, 640 - DOCK, 450

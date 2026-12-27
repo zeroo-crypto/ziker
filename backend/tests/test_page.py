@@ -8,9 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from backend.app.engine.pdf.pymupdf_engine import PAGES_AT_ONCE
+
 STATIC = Path(__file__).parents[1] / "app" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
-SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "macos.js", "desktop.js")}
+SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "macos.js", "desktop.js")}
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
 MOTION_CSS = (STATIC / "motion.css").read_text(encoding="utf-8")
 EVERYTHING = {"index.html": HTML, "styles.css": CSS, "motion.css": MOTION_CSS, **SCRIPTS}
@@ -78,3 +80,23 @@ def test_forms_start_empty():
     assert re.search(r'id="text-box" class="[^"]*hidden', HTML)
     assert re.search(r'id="inspector-name">Belum ada file<', HTML)
     assert len(re.findall(r'id="inspector-(?:pages|size|dim|text|title)">—<', HTML)) == 5
+
+
+def test_page_pictures_are_asked_in_the_size_the_server_gives():
+    """T5: when the two differ, some pages would never get a picture."""
+    assert int(re.search(r"PICTURES_AT_ONCE = (\d+)", SCRIPTS["pages.js"]).group(1)) == PAGES_AT_ONCE
+    for tool in ("delete-pages", "extract-pages", "reorder"):
+        assert f'id="pages-{tool}"' in HTML and f'id="{tool}-helper"' in HTML
+
+
+def test_dialogs_keep_the_focus_inside():
+    """PRD 7: with Tab the focus used to leave the dialog for the menu bar."""
+    dialog = SCRIPTS["app.js"][SCRIPTS["app.js"].index("function openDialog"):SCRIPTS["app.js"].index("/** Membalas true")]
+    assert ".menu,#btn-cc" in dialog and 'e.key !== "Tab"' in dialog and "before?.focus" in dialog
+
+
+def test_run_buttons_can_show_every_state():
+    """PRD 7: off, ready, working, done, failed."""
+    assert '.btn:disabled' in CSS
+    for face in ("busy", "done", "fail"):
+        assert f'[data-face="{face}"]' in CSS, face

@@ -50,6 +50,7 @@ ROUTES = [
     ("watermark", "file", "pdf", TWO_PAGES, {"text": "RAHASIA"}),
     ("extract-text", "file", "pdf", TWO_PAGES, {}),
     ("inspect", "file", "pdf", TWO_PAGES, {}),
+    ("page-images", "file", "pdf", TWO_PAGES, {}),
     ("split", "file", "pdf", TWO_PAGES, {}),
     ("reorder", "file", "pdf", TWO_PAGES, {"new_order": "2,1"}),
     ("delete-pages", "file", "pdf", TWO_PAGES, {"pages": "1"}),

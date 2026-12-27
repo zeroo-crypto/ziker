@@ -200,6 +200,7 @@ Semua sudah dipastikan dari kode atau diuji langsung di browser dengan server ti
 | B2 | **Menggabungkan dua berkas bernama sama menghasilkan isi yang salah.** Berkas kedua menimpa yang pertama, lalu tergabung dua kali | `merge_files`, `images_to_pdf_endpoint` | Teratasi oleh nama acak pada B1. Tes dengan dua `laporan.pdf` yang isinya berbeda |
 | B3 | **Agen hanya memproses berkas pertama** untuk perintah "semua dokumen di folder ini", lalu melaporkan selesai. Berlaku untuk watermark, nomor halaman, kompres tanpa gabung, putar, OCR, dan lainnya | `orchestrator.py`, `planner.py` | Jalankan langkah tunggal untuk setiap berkas yang cocok. Laporan menyebut jumlah berhasil dan gagal per berkas |
 | B17 | **Agen menimpa berkas yang sudah ada di folder**, misalnya `merged.pdf`, atau `Laporan.pdf` saat mengubah `Laporan.docx`. Jika berkas itu juga masukannya, laporan berbunyi "Dokumen asli tidak berubah" padahal sudah terganti. Ditemukan saat T4 | `orchestrator.py`, mesin PDF, OCR, dan Office | Hasil memakai nama yang masih bebas (`merged_2.pdf`) dan diperiksa sebelum disimpan. Lihat ADR-011 |
+| B18 | **Pada halaman yang diputar, umum pada hasil pindai, nomor halaman jatuh di tengah halaman dan watermark miring ke samping.** Watermark juga tidak pernah tepat di tengah, padahal pratinjaunya di tengah. Ditemukan saat T5 | `pymupdf_engine.py`, pratinjau di `app.js` | Watermark dan nomor mengikuti halaman seperti yang terlihat pembaca. Pratinjau memakai warna, letak, dan ukuran hasilnya |
 
 ### Prioritas 1: informasi salah
 
@@ -272,6 +273,7 @@ python -m pytest backend/tests/ -v
 node --check backend/app/static/app.js
 node --check backend/app/static/macos.js
 node --check backend/app/static/motion.js
+node --check backend/app/static/pages.js
 git status --short
 ```
 

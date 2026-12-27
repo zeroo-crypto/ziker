@@ -6,8 +6,8 @@
   <meta name="zeroo-token" content="">
   <title>ZEROo — Local Document Agent</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23e8402a'/><path d='M7 7h10L7.5 17H17' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-  <link rel="stylesheet" href="/static/styles.css?v=7.0">
-  <link rel="stylesheet" href="/static/motion.css?v=7.0">
+  <link rel="stylesheet" href="/static/styles.css?v=8.0">
+  <link rel="stylesheet" href="/static/motion.css?v=8.0">
   <script>
     // Dipasang sebelum halaman digambar, supaya warna, gerak pembuka, dan tombol jendela langsung benar.
     (() => {
@@ -103,16 +103,21 @@
           <div class="action-bar"><button type="button" id="btn-run-rotate" class="btn btn-primary" disabled>Terapkan Rotasi</button></div>
         </div>
         <div id="pane-reorder" class="tool-pane">
-          <div class="pane-head"><span class="tile lg" data-ic="reorder" style="--a:#5fdcd6;--b:#0d9fb0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M8 20V4 M5 7l3-3 3 3"/><path class="a2" d="M16 4v16 M13 17l3 3 3-3"/></svg></span><div><h3>Susun Ulang Halaman</h3><p class="pane-desc">Atur ulang halaman dengan menuliskan urutan nomor yang diinginkan.</p></div></div>
+          <div class="pane-head"><span class="tile lg" data-ic="reorder" style="--a:#5fdcd6;--b:#0d9fb0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path class="a1" d="M8 20V4 M5 7l3-3 3 3"/><path class="a2" d="M16 4v16 M13 17l3 3 3-3"/></svg></span><div><h3>Susun Ulang Halaman</h3><p class="pane-desc">Geser halaman ke tempat barunya, atau tulis urutan nomornya.</p></div></div>
           <div class="dropzone" id="dropzone-reorder">
             <span class="drop-icon"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg></span>
             <p><strong>Pilih file PDF</strong></p><span class="drop-subhint">atau tarik dan letakkan di sini</span>
             <input type="file" id="input-reorder" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
           <div class="fold hidden"><div id="selected-reorder" class="file-list"></div></div>
+          <div id="pages-reorder" class="fold hidden">
+            <div class="page-card">
+              <div class="picker-head"><p id="reorder-helper" class="helper-text" role="status"></p><button type="button" class="page-reset hidden">Urutan semula</button></div>
+              <div class="page-grid scroller" role="group" aria-label="Urutan halaman"></div>
+            </div>
+          </div>
           <div class="form-card">
             <div class="option-row"><label for="reorder-seq">Urutan baru</label><input type="text" id="reorder-seq" class="text-input" placeholder="contoh: 3, 1, 2, 4"></div>
-            <div id="reorder-helper" class="fold hidden"><p class="helper-text"></p></div>
             <div class="option-row"><label for="filename-reorder">Nama file hasil</label><input type="text" id="filename-reorder" class="text-input" placeholder="reordered_document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-reorder" class="btn btn-primary" disabled>Simpan Urutan Baru</button></div>
@@ -125,9 +130,14 @@
             <input type="file" id="input-delete-pages" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
           <div class="fold hidden"><div id="selected-delete-pages" class="file-list"></div></div>
+          <div id="pages-delete-pages" class="fold hidden">
+            <div class="page-card">
+              <div class="picker-head"><p id="delete-pages-helper" class="helper-text" role="status"></p><button type="button" class="page-reset hidden">Batalkan pilihan</button></div>
+              <div class="page-grid scroller" role="listbox" aria-multiselectable="true" aria-label="Halaman yang akan dihapus"></div>
+            </div>
+          </div>
           <div class="form-card">
             <div class="option-row"><label for="delete-pages-input">Halaman dihapus</label><input type="text" id="delete-pages-input" class="text-input" placeholder="contoh: 2, 4"></div>
-            <div id="delete-pages-helper" class="fold hidden"><p class="helper-text"></p></div>
             <div class="option-row"><label for="filename-delete-pages">Nama file hasil</label><input type="text" id="filename-delete-pages" class="text-input" placeholder="modified_document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-delete-pages" class="btn btn-primary" disabled>Hapus Halaman Terpilih</button></div>
@@ -140,9 +150,14 @@
             <input type="file" id="input-extract-pages" accept="application/pdf" class="file-input" aria-label="Pilih file PDF">
           </div>
           <div class="fold hidden"><div id="selected-extract-pages" class="file-list"></div></div>
+          <div id="pages-extract-pages" class="fold hidden">
+            <div class="page-card">
+              <div class="picker-head"><p id="extract-pages-helper" class="helper-text" role="status"></p><button type="button" class="page-reset hidden">Batalkan pilihan</button></div>
+              <div class="page-grid scroller" role="listbox" aria-multiselectable="true" aria-label="Halaman yang akan diambil"></div>
+            </div>
+          </div>
           <div class="form-card">
             <div class="option-row"><label for="extract-pages-input">Halaman diambil</label><input type="text" id="extract-pages-input" class="text-input" placeholder="contoh: 1, 3, 5"></div>
-            <div id="extract-pages-helper" class="fold hidden"><p class="helper-text"></p></div>
             <div class="option-row"><label for="filename-extract-pages">Nama file hasil</label><input type="text" id="filename-extract-pages" class="text-input" placeholder="extracted_document.pdf"></div>
           </div>
           <div class="action-bar"><button type="button" id="btn-run-extract-pages" class="btn btn-primary" disabled>Ekstrak Halaman</button></div>
@@ -368,9 +383,10 @@
 </div>
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-<script src="/static/motion.js?v=7.0"></script>
-<script src="/static/app.js?v=7.0"></script>
-<script src="/static/macos.js?v=7.0"></script>
-<script src="/static/desktop.js?v=7.0"></script>
+<script src="/static/motion.js?v=8.0"></script>
+<script src="/static/app.js?v=8.0"></script>
+<script src="/static/pages.js?v=8.0"></script>
+<script src="/static/macos.js?v=8.0"></script>
+<script src="/static/desktop.js?v=8.0"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 ZEROo Local Document Agent — Deterministic PyMuPDF Engine Implementation
 """
 
+import base64
 import glob
 import io
 import shutil
@@ -15,11 +16,25 @@ from backend.app.core.exceptions import ToolExecutionError, VerificationError
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager
 from backend.app.engine.base import ActionClass, BaseDocumentTool, ToolResult
-from backend.app.engine.pdf.lock import one_at_a_time
+from backend.app.engine.pdf.lock import one_at_a_time, pdf_lock
 from backend.app.engine.pdf.verifier import PDFVerifier
 
 DEFAULT_NUMBER_FORMAT = "Halaman {page} dari {total}"
 DEFAULT_WATERMARK = "RAHASIA"
+PAGES_AT_ONCE = 24  # small pictures in one answer, so a 1.000 page document is read piece by piece
+PICTURE_SIZE = 240  # longest side in pixels
+
+
+def stamp(page: pymupdf.Page, center: pymupdf.Point, text: str, turn: float = 0, **style) -> None:
+    """
+    Writes text around a point of the page as the reader sees it. turn: degrees counterclockwise.
+    Scanners often store a page on its side and turn it with /Rotate, so the stamp is turned back (B18).
+    """
+    middle = center * page.derotation_matrix
+    half = pymupdf.get_text_length(text, fontsize=style["fontsize"]) / 2
+    start = middle + pymupdf.Point(-half, style["fontsize"] * .36)  # half the height of a capital letter
+    page.insert_text(start, text, morph=(middle, pymupdf.Matrix(turn + page.rotation)), **style)
+
 
 class PyMuPDFEngine:
     """
@@ -354,16 +369,8 @@ class PyMuPDFEngine:
 
         doc = pymupdf.open(str(file_path))
         for page in doc:
-            rect = page.rect
-            center_point = pymupdf.Point(rect.width / 4, rect.height / 2)
-            page.insert_text(
-                center_point,
-                text,
-                fontsize=font_size,
-                color=(0.5, 0.5, 0.5),
-                fill_opacity=opacity,
-                morph=(center_point, pymupdf.Matrix(45))
-            )
+            middle = pymupdf.Point(page.rect.width / 2, page.rect.height / 2)
+            stamp(page, middle, text, turn=45, fontsize=font_size, color=(0.5, 0.5, 0.5), fill_opacity=opacity)
 
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
@@ -400,10 +407,7 @@ class PyMuPDFEngine:
 
         doc = pymupdf.open(str(file_path))
         for page, text in zip(doc, labels):
-            rect = page.rect
-            # Bottom center position
-            point = pymupdf.Point((rect.width - pymupdf.get_text_length(text, fontsize=10)) / 2, rect.height - 25)
-            page.insert_text(point, text, fontsize=10, color=(0.2, 0.2, 0.2))
+            stamp(page, pymupdf.Point(page.rect.width / 2, page.rect.height - 28.6), text, fontsize=10, color=(0.2, 0.2, 0.2))
 
         with self.temp_manager.atomic_write(output_path) as swap_out:
             doc.save(str(swap_out), deflate=True)
@@ -452,6 +456,38 @@ class PyMuPDFEngine:
             verification_passed=True,
             metrics={"duration_ms": duration_ms}
         )
+
+    def page_images(self, file_path: Path, first: int = 1, last: Optional[int] = None) -> Dict[str, Any]:
+        """
+        Small pictures of the pages first to last, at most PAGES_AT_ONCE.
+        The lock is released between pages, so other work does not wait for all of them.
+        """
+        with pdf_lock:
+            total = PDFVerifier.require_readable(file_path)
+            if not 1 <= first <= total:
+                raise ToolExecutionError(f"Page {first} out of range [1, {total}].", "PAGE_OUT_OF_RANGE", page=first, total=total)
+            doc = pymupdf.open(str(file_path))
+        last = min(total, first + PAGES_AT_ONCE - 1, first if last is None else last)
+        try:
+            pages = [self._picture(doc, number) for number in range(first, last + 1)]
+        finally:
+            with pdf_lock:
+                doc.close()
+        return {"page_count": total, "pages": pages}
+
+    @staticmethod
+    @one_at_a_time
+    def _picture(doc: pymupdf.Document, number: int) -> Dict[str, Any]:
+        answer = {"page": number, "width": 0, "height": 0, "image": None}
+        try:
+            page = doc[number - 1]
+            answer["width"], answer["height"] = round(page.rect.width, 1), round(page.rect.height, 1)
+            zoom = PICTURE_SIZE / max(page.rect.width, page.rect.height)
+            pixels = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
+            answer["image"] = "data:image/jpeg;base64," + base64.b64encode(pixels.tobytes("jpeg", jpg_quality=82)).decode("ascii")
+        except Exception:  # one broken page must not hide the others; it keeps its number
+            pass
+        return answer
 
     @one_at_a_time
     def pdf_to_images(
