@@ -17,7 +17,7 @@ from backend.app.core.config import settings
 from backend.app.core.exceptions import ToolExecutionError, VerificationError
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager
-from backend.app.engine.base import ToolResult
+from backend.app.engine.base import NO_CONSOLE, ToolResult
 from backend.app.engine.pdf.lock import pdf_lock
 from backend.app.engine.pdf.verifier import PDFVerifier
 
@@ -128,6 +128,7 @@ class OCREngine:
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     timeout=180,
+                    creationflags=NO_CONSOLE,
                     check=False
                 )
                 if proc.returncode != 0:

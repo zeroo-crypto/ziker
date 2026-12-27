@@ -29,6 +29,9 @@ from desktop.bridge import Bridge
 from desktop.server import HoldResults, LocalServer, ResultStore
 
 
+ROOT = Path(__file__).parents[2]
+
+
 @pytest.fixture(autouse=True)
 def data_dir(tmp_path, monkeypatch):
     folder = tmp_path / "data"
@@ -264,3 +267,42 @@ def test_local_server_uses_a_free_port_on_this_device_only():
             assert json.load(response)
     finally:
         server.stop()
+
+
+def test_missing_webview2_is_explained_instead_of_closing_silently(monkeypatch):
+    """R12"""
+    shown = []
+    monkeypatch.setattr(desktop_main, "has_webview2", lambda: False)
+    monkeypatch.setattr(desktop_main, "show_message", shown.append)
+    monkeypatch.setattr(desktop_main.webview, "create_window", lambda *a, **k: pytest.fail("jendela tetap dibuat"))
+    monkeypatch.setattr(desktop_main, "SingleInstance", lambda: SimpleNamespace(is_first=True))
+    desktop_main.main()
+    assert len(shown) == 1 and "WebView2" in shown[0]
+
+
+def test_installer_can_see_that_the_application_is_open():
+    installer = (ROOT / "packaging/installer.iss").read_text(encoding="utf-8-sig")
+    assert re.search(r"^AppMutex=(.+)$", installer, re.M)[1].strip() == desktop_main.APP_MUTEX
+    desktop_main.announce_to_installer()
+    handle = desktop_main.kernel32.OpenMutexW(0x00100000, False, desktop_main.APP_MUTEX)  # SYNCHRONIZE
+    assert handle
+    desktop_main.kernel32.CloseHandle(handle)
+
+
+def test_installer_puts_no_data_in_the_program_folder_and_asks_before_deleting_data():
+    """R14"""
+    installer = (ROOT / "packaging/installer.iss").read_text(encoding="utf-8-sig")
+    assert "PrivilegesRequired=lowest" in installer and "[UninstallDelete]" not in installer
+    assert "DelTree" in installer and installer.index("MsgBox") < installer.index("DelTree")
+
+
+def test_webview2_itself_cannot_reach_the_internet(monkeypatch):
+    """B20: it contacted Microsoft and Cloudflare at every start, without any request of the page."""
+    monkeypatch.setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--milik-pengguna")
+    monkeypatch.setattr(desktop_main, "SingleInstance", lambda: SimpleNamespace(is_first=True))
+    monkeypatch.setattr(desktop_main, "has_webview2", lambda: False)
+    monkeypatch.setattr(desktop_main, "show_message", lambda text: None)
+    desktop_main.main()
+    arguments = desktop_main.os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+    assert '--host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"' in arguments
+    assert arguments.endswith("--milik-pengguna")

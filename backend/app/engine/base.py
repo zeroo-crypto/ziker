@@ -2,10 +2,14 @@
 ZEROo Local Document Agent — Base Tool Interface & Models
 """
 
+import subprocess
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
+
+# The desktop application has no console, so Windows would open one for each program it starts.
+NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 class ActionClass(str, Enum):
     READ_ONLY = "READ_ONLY"

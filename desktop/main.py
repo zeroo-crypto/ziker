@@ -5,12 +5,20 @@ Run from the project folder: python -m desktop.main
 """
 
 import ctypes
+import os
+import sys
 import threading
 import time
 from ctypes import wintypes
+from pathlib import Path
 from urllib.parse import urlencode
 
 import webview
+
+if getattr(sys, "frozen", False):
+    # The settings take the current folder as the work folder when they are imported below.
+    # From the Start menu that would be the program folder.
+    os.chdir(Path.home())
 
 from desktop import frame, paths
 from desktop.bridge import PREFERENCES, Bridge
@@ -22,11 +30,23 @@ DEFAULT_SIZE = (1280, 800)
 BACKGROUND = {"light": "#f1f3f8", "dark": "#2a2b31"}  # --bar in styles.css, so no white screen appears first
 FADE_OUT = 0.16  # seconds; a little longer than --m-quick in motion.css (L2)
 CLOSE_WHILE_BUSY = "Proses masih berjalan. Tutup dan batalkan?"
+NO_WEBVIEW2 = (
+    "PDF Agent memerlukan Microsoft Edge WebView2 Runtime, yang belum ada di komputer ini.\n\n"
+    "Unduh \"Evergreen WebView2 Runtime\" dari situs resmi Microsoft dan pasang, lalu buka lagi PDF Agent."
+)
+# WebView2 contacts Microsoft and a DNS service by itself. With these it finds no address except this device.
+OFFLINE = (
+    '--host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" '
+    "--disable-background-networking --disable-component-update"
+)
+WEBVIEW2_ARGUMENTS = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
+APP_MUTEX = "ZEROo.PDFAgent"  # the same name as AppMutex in packaging/installer.iss
 
 ERROR_ALREADY_EXISTS = 183
 ASFW_ANY = -1
 SW_RESTORE = 9
 INFINITE = 0xFFFFFFFF
+MB_ICONWARNING = 0x30
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 kernel32.CreateEventW.restype = wintypes.HANDLE
@@ -34,7 +54,11 @@ kernel32.CreateEventW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.BOOL,
 kernel32.SetEvent.argtypes = [wintypes.HANDLE]
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+kernel32.CreateMutexW.restype = kernel32.OpenMutexW.restype = wintypes.HANDLE
+kernel32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+kernel32.OpenMutexW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
 user32 = ctypes.WinDLL("user32")
+user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
 user32.IsIconic.argtypes = [wintypes.HWND]
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.SetForegroundWindow.argtypes = [wintypes.HWND]
@@ -71,6 +95,22 @@ class SingleInstance:
         self._released = True
         kernel32.SetEvent(self._event)
         self._waiting.join(1)
+
+
+def announce_to_installer() -> None:
+    """The installer waits while this mutex exists. Windows removes it when the process ends."""
+    kernel32.CreateMutexW(None, False, APP_MUTEX)
+
+
+def has_webview2() -> bool:
+    """Asks pywebview, which would otherwise fall back to Internet Explorer."""
+    from webview.platforms import winforms
+
+    return winforms.renderer == "edgechromium"
+
+
+def show_message(text: str) -> None:
+    user32.MessageBoxW(None, text, TITLE, MB_ICONWARNING)
 
 
 def bring_to_front(window) -> None:
@@ -171,6 +211,11 @@ def main() -> None:
     if not instance.is_first:
         instance.call_first()
         return
+    announce_to_installer()
+    os.environ[WEBVIEW2_ARGUMENTS] = f"{OFFLINE} {os.environ.get(WEBVIEW2_ARGUMENTS, '')}".strip()
+    if not has_webview2():
+        show_message(NO_WEBVIEW2)
+        return
 
     webview.settings["ALLOW_DOWNLOADS"] = True  # files made in the page itself, such as extracted text
     results = ResultStore(paths.data_dir() / "tmp")
@@ -227,3 +272,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+    # Everything of the application is stopped and cleaned here. A normal exit would let pythonnet
+    # shut down .NET first. That takes 3 to 15 seconds, in which the installer sees an open application.
+    os._exit(0)

@@ -102,6 +102,8 @@ desktop/
 packaging/
   pdf-agent.spec     konfigurasi PyInstaller
   installer.iss      konfigurasi Inno Setup
+  Indonesian.isl     terjemahan pemasang
+  build.ps1          membuat aplikasi dan pemasangnya di folder dist
   icon.ico           ikon lembar PDF dari Dock saat ini
 backend/app/static/
   motion.css         token dan keyframe (lihat MOTION_SPEC)
@@ -201,6 +203,8 @@ Semua sudah dipastikan dari kode atau diuji langsung di browser dengan server ti
 | B3 | **Agen hanya memproses berkas pertama** untuk perintah "semua dokumen di folder ini", lalu melaporkan selesai. Berlaku untuk watermark, nomor halaman, kompres tanpa gabung, putar, OCR, dan lainnya | `orchestrator.py`, `planner.py` | Jalankan langkah tunggal untuk setiap berkas yang cocok. Laporan menyebut jumlah berhasil dan gagal per berkas |
 | B17 | **Agen menimpa berkas yang sudah ada di folder**, misalnya `merged.pdf`, atau `Laporan.pdf` saat mengubah `Laporan.docx`. Jika berkas itu juga masukannya, laporan berbunyi "Dokumen asli tidak berubah" padahal sudah terganti. Ditemukan saat T4 | `orchestrator.py`, mesin PDF, OCR, dan Office | Hasil memakai nama yang masih bebas (`merged_2.pdf`) dan diperiksa sebelum disimpan. Lihat ADR-011 |
 | B18 | **Pada halaman yang diputar, umum pada hasil pindai, nomor halaman jatuh di tengah halaman dan watermark miring ke samping.** Watermark juga tidak pernah tepat di tengah, padahal pratinjaunya di tengah. Ditemukan saat T5 | `pymupdf_engine.py`, pratinjau di `app.js` | Watermark dan nomor mengikuti halaman seperti yang terlihat pembaca. Pratinjau memakai warna, letak, dan ukuran hasilnya |
+| B19 | **Jendela konsol hitam muncul saat aplikasi memanggil Tesseract atau LibreOffice**, karena aplikasi rilis tidak punya konsol sendiri. Ditemukan saat T6 | `ocr_engine.py`, `office_converter.py` | Kedua program dijalankan tanpa jendela |
+| B20 | **WebView2 menghubungi server Microsoft dan Cloudflare setiap kali aplikasi dibuka**, walau halamannya tidak meminta apa pun. Ini melanggar aturan 100% luring. Isi sambungannya tidak diperiksa. Ditemukan saat T6 | `desktop/main.py` | WebView2 dijalankan tanpa bisa menemukan alamat selain `127.0.0.1` |
 
 ### Prioritas 1: informasi salah
 
@@ -248,7 +252,7 @@ Semua sudah dipastikan dari kode atau diuji langsung di browser dengan server ti
 |---|---|
 | Aplikasi siap dipakai | Kurang dari 3 detik pada pembukaan kedua, di komputer pengguna |
 | Kelancaran animasi | Tidak ada tugas utama di atas 50 ms selama animasi. Rincian di MOTION_SPEC bagian 7 |
-| Aksesibilitas | Semua fungsi bisa dipakai dengan keyboard. Kontras teks minimal 4,5:1. Mode gerak dikurangi dihormati |
+| Aksesibilitas | Semua fungsi bisa dipakai dengan keyboard. Kontras teks minimal 4,5:1. Mode gerak dikurangi dihormati. **Pengecualian yang disetujui pengguna (27 Desember 2026):** teks putih di atas biru, nama halaman aktif di bilah bawah, dan tanda `/` di kotak cari memakai warna rancangan, dengan kontras 3,0 sampai 4,2:1 |
 | Keamanan | Tanpa token, setiap `/api/*` membalas 401. Tidak ada koneksi selain `127.0.0.1` |
 | Ketahanan | PDF rusak, kosong, bersandi, dan 1.000 halaman tidak membuat aplikasi tertutup |
 

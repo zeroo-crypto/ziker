@@ -14,7 +14,7 @@ import docx
 from backend.app.core.exceptions import ToolExecutionError, VerificationError
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager, free_path
-from backend.app.engine.base import ToolResult
+from backend.app.engine.base import NO_CONSOLE, ToolResult
 from backend.app.engine.pdf.lock import one_at_a_time
 from backend.app.engine.pdf.verifier import PDFVerifier
 
@@ -195,7 +195,8 @@ class OfficeConverter:
         with tempfile.TemporaryDirectory(prefix=".tmp_", dir=output_pdf.parent) as made:
             cmd = [str(self._soffice_bin), "--headless", "--convert-to", "pdf", "--outdir", made, str(source)]
             try:
-                proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+                proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120,
+                                      creationflags=NO_CONSOLE)
             except subprocess.TimeoutExpired as error:
                 raise ToolExecutionError("LibreOffice timed out.", "CONVERT_FAILED", file=source.name) from error
             if proc.returncode != 0:

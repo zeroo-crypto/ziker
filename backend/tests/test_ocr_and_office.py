@@ -2,6 +2,8 @@
 Unit tests for OCR and Office Intelligence (Phase 4 Gate)
 """
 
+import subprocess
+
 import pytest
 from pathlib import Path
 from PIL import Image
@@ -9,6 +11,7 @@ import docx
 import pymupdf as fitz
 
 from backend.app.core.config import settings
+from backend.app.core.exceptions import ToolExecutionError
 from backend.app.engine.ocr.ocr_engine import OCREngine
 from backend.app.engine.office.office_converter import OfficeConverter
 
@@ -70,3 +73,20 @@ def test_office_extract_docx_text(sample_docx):
     text = converter.extract_docx_text(sample_docx)
     assert "ZEROo Local Document Agent" in text
     assert "offline document processing verification" in text
+
+def test_other_programs_open_no_console(tmp_path, sample_image_ocr, sample_docx, monkeypatch):
+    """R1: in the release build Tesseract and LibreOffice would show a black window."""
+    flags = []
+
+    def fake_run(cmd, **options):
+        flags.append(options.get("creationflags"))
+        return subprocess.CompletedProcess(cmd, 1, b"", b"berhenti di sini")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    ocr, office = OCREngine(), OfficeConverter()
+    ocr._tesseract_bin = office._soffice_bin = sample_docx  # any file that exists
+    with pytest.raises(ToolExecutionError):
+        ocr.make_searchable_pdf(sample_image_ocr, tmp_path / "ocr.pdf")
+    with pytest.raises(ToolExecutionError):
+        office._convert_via_libreoffice(sample_docx, tmp_path / "kantor.pdf")
+    assert flags == [subprocess.CREATE_NO_WINDOW] * 2

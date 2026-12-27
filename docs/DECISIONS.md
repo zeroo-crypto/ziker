@@ -55,7 +55,7 @@
 * **Status:** ACCEPTED (26 December 2026, after stage T1 passed on Windows 11)
 * **Context:** The backend is already Python. Tauri would add Rust and a sidecar process.
 * **Decision:** Use **pywebview** (WebView2) for the window, **PyInstaller** in *onedir* mode for packaging, and **Inno Setup** for the installer. Closes OPEN DECISION 01 with Option A.
-* **Consequences:** Requires the WebView2 runtime. The web version (`pdf agent`) keeps working. Packaging and the installer are not built yet.
+* **Consequences:** Requires the WebView2 runtime. The web version (`pdf agent`) keeps working. `packaging/build.ps1` builds everything from a clean environment in `build/venv` with the same package versions as the tests, because PyInstaller would otherwise add unrelated packages of the computer (done in T6). The installer works per user, without administrator rights. The program is not digitally signed. WebView2 makes connections of its own, so `desktop/main.py` starts it with rules that resolve no address except `127.0.0.1`; to check this, look at the connections of the `msedgewebview2.exe` processes, not only at the requests of the page.
 
 ---
 

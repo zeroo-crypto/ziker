@@ -46,3 +46,7 @@ venv/
 
 # Skrip percobaan sekali pakai
 /scratch/
+
+# Hasil packaging/build.ps1
+/build/
+/dist/
