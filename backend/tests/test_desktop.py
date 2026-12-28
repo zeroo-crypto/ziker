@@ -358,6 +358,15 @@ def test_installer_replaces_the_old_name_but_keeps_its_data():
     assert "ZEROo.PDFAgent" in re.search(r"^AppMutex=(.+)$", installer, re.M)[1]
 
 
+def test_a_swipe_or_the_back_button_cannot_leave_the_page():
+    """A swipe to the left went back to the empty page of the start, and the application began anew."""
+    url = "http://127.0.0.1:5000"
+    assert desktop_main.leaves_page(f"{url}/?app=1", "about:blank", url) and desktop_main.leaves_page(f"{url}/?app=1", "data:text/html,x", url)
+    assert not desktop_main.leaves_page("about:blank", f"{url}/?app=1", url) and not desktop_main.leaves_page(f"{url}/?app=1", f"blob:{url}/1", url)
+    source = Path(desktop_main.__file__).read_text(encoding="utf-8")
+    assert "IsSwipeNavigationEnabled = False" in source and "NavigationStarting += stay_on_page" in source
+
+
 def test_results_for_word_and_excel_have_their_own_type_in_the_save_dialog():
     from desktop.bridge import FILE_TYPES
 

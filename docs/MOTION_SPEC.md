@@ -134,7 +134,7 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | W3 | Pindah melompati beberapa halaman | Geser | Tetap satu gerakan W1 atau W2. Halaman di antaranya tidak ditampilkan | `window` | Selesai |
 | W4 | Pindah lagi sebelum selesai | Geser | Berbelok dari posisi dan laju saat itu ke halaman terakhir yang dipilih | `window` | Selesai |
 | W5 | Bilah sisi antarhalaman alat | Geser | Bingkai panel diam. Daftar alat bergeser 60 px dan memudar, masuk berurutan dengan jeda 20 ms | `slide`, `e-glide` | Selesai |
-| W6 | Usap dua jari ke samping di touchpad | Geser | Halaman mengikuti jari. Lepas setelah 30% lebar untuk pindah, kurang dari itu kembali. Laju jari diteruskan | `slide`, `e-glide` | Selesai |
+| W6 | Usap dua jari ke samping di touchpad | Geser | Halaman mengikuti jari. Lepas setelah 11% lebar untuk pindah, kurang dari itu kembali. Setelah 40% langsung pindah. Laju jari diteruskan | `slide`, `e-glide` | Selesai |
 | W7 | Pindah lewat pencarian atau Spotlight | Geser | W1 atau W2, lalu sorotan alat (S1) meluncur ke tujuan | `window` | Selesai |
 | W8 | Aplikasi kehilangan fokus | Geser | Tombol jendela memudar menjadi abu. Wallpaper tidak ada lagi | `base` | Disesuaikan |
 | W9 | Tombol jendela | Santai | Simbol ×, −, + memudar masuk pada ketiganya sekaligus | `quick` | Selesai |

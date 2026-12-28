@@ -238,9 +238,11 @@
 
   // --- Usap dua jari ke samping di touchpad (W6) ---
   const main = byId("desktop");
-  const SWIPE_FAR = .3; // bagian lebar halaman yang harus dilewati untuk pindah
+  const SWIPE_FAR = .11; // bagian lebar halaman yang harus dilewati untuk pindah. Satu usapan biasa sudah cukup
+  const SWIPE_SURE = .4; // sejauh ini langsung pindah, tanpa menunggu sisa lajunya habis
   const SWIPE_REST = 90; // touchpad tidak memberi tahu saat jari diangkat, jadi dianggap lepas setelah diam sebentar (ms)
-  let swipe = null, swallow = 0;
+  const SWIPE_AFTER = 180; // selama ini setelah pindah, sisa lajunya diabaikan (ms)
+  let swipe = null, swallow = 0, lastPush = 0, peak = 0, turned = 0;
 
   function startSwipe(side) {
     const next = pageKeys[pageKeys.indexOf(page) + side];
@@ -253,6 +255,7 @@
     return { side, next, moving, peek, width: main.clientWidth, x: 0 };
   }
   function drawSwipe() {
+    if (reduced()) return; // halamannya tetap berganti, tanpa ikut bergeser
     const { side, next, moving, peek, width, x } = swipe;
     const at = next ? x : x / 5; // di ujung, halaman hanya sedikit tertarik
     moving.forEach(el => hold(el, `translateX(${-at * side}px)`));
@@ -262,23 +265,61 @@
     const { side, next, moving, peek, width, x } = swipe;
     swipe = null;
     swallow = performance.now();
-    if (next && x > width * SWIPE_FAR) return showPage(next, null, true);
+    if (next && x > width * SWIPE_FAR) {
+      turned = performance.now();
+      return showPage(next, null, !reduced());
+    }
+    if (reduced()) return peek?.classList.remove("peek");
     moving.forEach(el => enter(el));
     if (peek) leave(peek, { transform: `translateX(${width * side}px)`, opacity: 1 }, { time: "slide", ease: "glide" }).then(() => peek.classList.remove("peek"));
   }
   let rest = 0;
+  /** Isi yang masih bisa digulir ke arah itu didahulukan. */
+  function scrollsSideways(el, delta) {
+    for (; el && el !== main; el = el.parentElement) {
+      const room = el.scrollWidth - el.clientWidth;
+      if (room > 1 && /auto|scroll/.test(getComputedStyle(el).overflowX) && (delta < 0 ? el.scrollLeft > 0 : el.scrollLeft < room - 1)) return true;
+    }
+    return false;
+  }
+  /** Pindah satu halaman tanpa ditarik dulu, melanjutkan gerak yang sedang berjalan. */
+  function step(side) {
+    swallow = turned = performance.now();
+    const next = pageKeys[pageKeys.indexOf(page) + side];
+    if (next) showPage(next);
+  }
   main.addEventListener("wheel", e => {
     const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    if (e.ctrlKey || e.shiftKey || reduced() || (!swipe && !sideways)) return;
-    if (performance.now() - swallow < SWIPE_REST) { swallow = performance.now(); return; } // sisa laju dari usapan sebelumnya
-    if (!swipe) {
-      for (let el = e.target; el !== main; el = el.parentElement) if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
-      swipe = startSwipe(Math.sign(e.deltaX));
+    if (e.ctrlKey || e.shiftKey || (!swipe && !sideways)) return;
+    if (!swipe && scrollsSideways(e.target, e.deltaX)) return;
+    e.preventDefault(); // selalu, supaya peramban tidak menganggapnya "kembali ke halaman sebelumnya"
+    const now = e.timeStamp, push = e.deltaX * (e.deltaMode ? 16 : 1);
+    // Sisa laju usapan sebelumnya terus mengecil. Yang membesar lagi sesudah mengecil adalah usapan baru.
+    const surge = Math.abs(lastPush) < peak * .35 && Math.abs(push) > Math.abs(lastPush) * 1.6 + 2;
+    const again = push * lastPush < 0 || surge;
+    peak = again ? Math.abs(push) : Math.max(peak, Math.abs(push));
+    if (now - swallow < SWIPE_AFTER) {
+      lastPush = push;
+      if (!again) { swallow = now; return; }
+      if (now - turned < ms("window")) return step(Math.sign(push)); // halamannya masih bergerak
+      swallow = 0;
     }
-    e.preventDefault();
-    swipe.x = Math.max(0, Math.min(swipe.width, swipe.x + e.deltaX * swipe.side * (e.deltaMode ? 16 : 1)));
+    // Usapan kedua menyusul sebelum laju yang pertama habis.
+    if (swipe?.next && swipe.x > swipe.width * SWIPE_FAR && push * swipe.side > 0 && surge) {
+      const { side } = swipe;
+      clearTimeout(rest);
+      endSwipe();
+      lastPush = push;
+      return step(side);
+    }
+    lastPush = push;
+    if (!swipe) {
+      swipe = startSwipe(Math.sign(push));
+      peak = Math.abs(push);
+    }
+    swipe.x = Math.max(0, Math.min(swipe.width, swipe.x + push * swipe.side));
     clearTimeout(rest);
-    if (swipe.x === swipe.width && swipe.next) return endSwipe();
+    if (swipe.next && swipe.x > swipe.width * SWIPE_SURE) return endSwipe();
     drawSwipe();
     rest = setTimeout(endSwipe, SWIPE_REST);
   }, { passive: false });

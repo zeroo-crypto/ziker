@@ -98,6 +98,13 @@ def test_passwords_are_hidden_and_sent_as_typed():
     assert len(fields) == 3 and all("data-raw" in field and "autocomplete" in field for field in fields)
 
 
+def test_parts_made_by_the_script_do_not_share_a_class_with_a_page():
+    """The sheet of the redaction tool was called like the pages Log Audit and Status Sistem, and shrank both."""
+    sections = {name for names in re.findall(r'<section[^>]*class="([^"]+)"', HTML) for name in names.split()}
+    made = {name for names in re.findall(r'class="([^"$]+)"', SCRIPTS["sheets.js"]) for name in names.split()}
+    assert "sheet-page" in sections and "sheet-leaf" in made and not sections & made
+
+
 def test_page_pictures_are_asked_in_the_size_the_server_gives():
     """T5: when the two differ, some pages would never get a picture."""
     assert int(re.search(r"PICTURES_AT_ONCE = (\d+)", SCRIPTS["pages.js"]).group(1)) == PAGES_AT_ONCE

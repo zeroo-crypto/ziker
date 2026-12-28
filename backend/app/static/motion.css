@@ -103,7 +103,7 @@ button:hover,.dropzone:hover{transition-duration:var(--m-release),var(--m-releas
 [aria-selected="true"] :is(.paper,.page-mark),[aria-selected="true"] .sheet::after{transition-duration:var(--m-release)}
 .lifted .sheet::before{transition-duration:var(--m-base)}
 /* P22, P23 */
-.sheet-page img,.sheet-box i,.sheet-box-remove{transition:opacity var(--m-quick) var(--e-calm),visibility var(--m-quick)}
+.sheet-leaf img,.sheet-box i,.sheet-box-remove{transition:opacity var(--m-quick) var(--e-calm),visibility var(--m-quick)}
 /* P5, P14, G1, G10, A5 */
 .ants{transition:opacity var(--m-base) var(--e-calm)}
 .dropzone.dragover{transition-duration:var(--m-base)}

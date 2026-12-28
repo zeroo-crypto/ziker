@@ -14,14 +14,14 @@ function makeSheet(t, { reset, onFile, onPage, onReset }) {
   const root = byId(`sheet-${t.key}`);
   root.innerHTML = `<div class="page-card">
       <div class="picker-head"><p class="helper-text" role="status"></p><button type="button" class="page-reset hidden">${reset}</button></div>
-      <div class="sheet-scroll scroller"><div class="sheet-page"><img alt="" draggable="false"><div class="sheet-layer"></div></div></div>
+      <div class="sheet-scroll scroller"><div class="sheet-leaf"><img alt="" draggable="false"><div class="sheet-layer"></div></div></div>
       <div class="sheet-nav">
         <button type="button" class="file-move-btn" data-step="-1" aria-label="Halaman sebelumnya">&lsaquo;</button>
         <label>Halaman <input type="text" inputmode="numeric" class="text-input" aria-label="Nomor halaman"> dari <b>1</b></label>
         <button type="button" class="file-move-btn" data-step="1" aria-label="Halaman berikutnya">&rsaquo;</button>
       </div>
     </div>`;
-  const status = $(".helper-text", root), paper = $(".sheet-page", root), image = $("img", paper), layer = $(".sheet-layer", paper);
+  const status = $(".helper-text", root), paper = $(".sheet-leaf", root), image = $("img", paper), layer = $(".sheet-layer", paper);
   const field = $(".sheet-nav input", root), resetButton = $(".page-reset", root), scroll = $(".sheet-scroll", root);
   let entry = null, pictures = new Map();
 

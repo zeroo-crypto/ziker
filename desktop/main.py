@@ -155,6 +155,10 @@ def page_address(server_url: str, saved: dict) -> str:
     return f"{server_url}/?{urlencode({'app': 1, **preferences})}"
 
 
+def leaves_page(now: str, target: str, server_url: str) -> bool:
+    return now.startswith(server_url) and not target.startswith((server_url, "blob:"))
+
+
 def may_close(window) -> bool:
     """R9: asks first when a tool is still running."""
     from backend.app.privacy.audit_logger import audit_logger
@@ -234,10 +238,20 @@ def main() -> None:
     bridge._window = window
     server = None
 
+    def stay_on_page(sender, args):
+        """Also for the back button of a mouse: once the application is shown, only itself may be opened."""
+        if server and leaves_page(sender.Source, args.Uri, server.url):
+            args.Cancel = True
+
     def before_show():
         def enable_drag_region(sender, args):
             if args.IsSuccess:
-                sender.CoreWebView2.Settings.IsNonClientRegionSupportEnabled = True
+                options = sender.CoreWebView2.Settings
+                options.IsNonClientRegionSupportEnabled = True
+                # A swipe with two fingers would go "back" to the empty page of the start. F5 would lose the chosen files.
+                options.IsSwipeNavigationEnabled = False
+                options.AreBrowserAcceleratorKeysEnabled = False
+                sender.CoreWebView2.NavigationStarting += stay_on_page
 
         window.native.webview.CoreWebView2InitializationCompleted += enable_drag_region
         window.native.Resize += rest_when_minimized(window)
