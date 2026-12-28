@@ -61,7 +61,7 @@ Tambahkan KT1 sampai KT5 ke `docs/DECISIONS.md` sebagai ADR baru setelah T1 lolo
 |---|---|---|
 | 1 | **Halaman PDF** | Gabungkan, Pisahkan, Putar, Susun Ulang, Hapus Halaman, Ekstrak Halaman |
 | 2 | **Konversi** | Kompres, PDF ke Gambar, Gambar ke PDF, OCR Lokal, Word ke PDF |
-| 3 | **Konten** | Watermark, Nomor Halaman, Metadata, Ekstrak Teks |
+| 3 | **Konten** | Watermark, Nomor Halaman, Metadata, Ekstrak Teks, Sensor, Kunci PDF, Buka Kunci |
 | 4 | **Agen** | Perintah, rencana, dan hasil |
 | 5 | **Log Audit** | Riwayat operasi |
 | 6 | **Status Sistem** | Mesin, keamanan, dan batas folder |

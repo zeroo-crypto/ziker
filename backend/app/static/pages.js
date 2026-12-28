@@ -13,6 +13,13 @@ const PAGE_PANELS = {
   reorder: { hint: "Geser halamannya, atau tekan Spasi lalu tombol panah." }
 };
 
+/** Area pilih berkas mengecil selama ada berkas, supaya gambar, kolom, dan tombolnya terlihat sekaligus. */
+function compactZone(t, on) {
+  if (t.zone.classList.contains("compact") === on) return;
+  const parts = () => [...$$(":scope > :is(.drop-icon,p,.drop-subhint)", t.zone), $(".form-card", t.zone.parentElement), $(".action-bar", t.zone.parentElement)];
+  flip(parts, () => t.zone.classList.toggle("compact", on), { grow: el => el.matches(".drop-icon") });
+}
+
 function makePagePanel(t, { hint, chosen }) {
   const root = byId(`pages-${t.key}`), grid = $(".page-grid", root), reset = $(".page-reset", root);
   const field = byId(t.need[0]), status = byId(`${t.key}-helper`), sorting = !chosen;
@@ -346,19 +353,13 @@ function makePagePanel(t, { hint, chosen }) {
     drag = carried = press = anchor = null;
     count = 0;
   }
-  /** Area pilih berkas mengecil selama ada berkas, supaya gambar, kolom, dan tombolnya terlihat sekaligus. */
-  function compact(on) {
-    if (t.zone.classList.contains("compact") === on) return;
-    const parts = () => [...$$(":scope > :is(.drop-icon,p,.drop-subhint)", t.zone), $(".form-card", t.zone.parentElement), $(".action-bar", t.zone.parentElement)];
-    flip(parts, () => t.zone.classList.toggle("compact", on), { grow: el => el.matches(".drop-icon") });
-  }
 
   t.panel = {
     /** Alasan prosesnya tidak bisa dimulai, atau undefined. */
     problem: () => (everything(valid().length) ? "Tidak bisa menghapus semua halaman. Sisakan paling sedikit satu." : undefined),
     async update() {
       const now = t.entries[0] || null;
-      if (now) compact(true);
+      if (now) compactZone(t, true);
       if (now === entry && (count || !now?.meta)) return;
       if (now !== entry) forget();
       entry = now;
@@ -376,7 +377,7 @@ function makePagePanel(t, { hint, chosen }) {
         const done = await collapse(root, { keep: true });
         if (done && !entry) { cells = []; grid.replaceChildren(slot); }
       }
-      if (!t.entries.length) compact(false);
+      if (!t.entries.length) compactZone(t, false);
     }
   };
 }

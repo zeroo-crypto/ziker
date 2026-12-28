@@ -26,7 +26,7 @@ from backend.app.engine.pdf.pymupdf_engine import PyMuPDFEngine, pdf_engine
 from backend.app.main import app
 from backend.app.privacy.audit_logger import audit_logger
 from backend.tests.clients import page_client
-from backend.tests.test_uploads import ROUTES, TWO_PAGES, every_route, upload
+from backend.tests.test_uploads import ONLY_LOOKING, ROUTES, TWO_PAGES, every_route, upload
 
 client = page_client(app)
 APP_FOLDER = Path(routes_toolbox.__file__).parents[1]
@@ -51,7 +51,7 @@ def locked_pdf() -> bytes:
 def test_success_and_failure_are_recorded_once(route, field, ext, content, data):
     names = [f"Gaji Budi.{ext}"] * (2 if route == "merge" else 1)
     assert upload(route, field, names, content, data).status_code == 200
-    if route in ("inspect", "page-images"):
+    if route in ONLY_LOOKING:
         assert log() == []  # looking at a file is not an operation
         return
     assert upload(route, field, [f"Gaji Budi.{ext}"] * 2, b"rusak", data).status_code == 400
@@ -118,7 +118,7 @@ def test_wrong_input_is_explained_in_indonesian(route, data, expected):
     assert not ENGLISH.search(detail)
 
 
-@pytest.mark.parametrize("route", [r[0] for r in ROUTES if r[2] == "pdf" and r[0] not in ("inspect", "page-images")])
+@pytest.mark.parametrize("route", [r[0] for r in ROUTES if r[2] == "pdf" and r[0] not in ("inspect", "page-images", "unlock")])
 def test_locked_pdf_is_named_as_locked(route):
     data = next(r[4] for r in ROUTES if r[0] == route)
     field = next(r[1] for r in ROUTES if r[0] == route)

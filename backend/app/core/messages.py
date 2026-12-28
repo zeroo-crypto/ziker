@@ -52,6 +52,20 @@ MESSAGES: Dict[str, Message] = {
         "Sudut putar tidak sesuai", "Sudut putar {degrees} tidak didukung. Pilih 90, 180, atau 270 derajat."),
     "NUMBER_FORMAT": Message(
         "Format nomor tidak dikenali", "Format nomor “{value}” tidak dikenali. Pakai {{page}} untuk nomor halaman dan {{total}} untuk jumlah halaman."),
+    "PASSWORD_MISSING": Message(
+        "Kata sandi belum diisi", "Kata sandinya belum diisi."),
+    "PASSWORD_TOO_LONG": Message(
+        "Kata sandi terlalu panjang", "Kata sandinya terlalu panjang. Pakai paling banyak {limit} karakter."),
+    "PASSWORD_WRONG": Message(
+        "Kata sandi salah", "Kata sandinya salah. Periksa huruf besar dan kecilnya, lalu coba lagi."),
+    "NOT_LOCKED": Message(
+        "PDF tidak terkunci", "“{file}” bisa dibuka tanpa kata sandi, jadi tidak perlu dibuka kuncinya."),
+    "AREAS_MISSING": Message(
+        "Belum ada bagian yang ditandai", "Belum ada bagian yang ditandai. Tarik kotak di atas bagian yang dimaksud."),
+    "AREAS_INVALID": Message(
+        "Tanda di halaman tidak dikenali", "Tanda di halaman tidak bisa dibaca. Hapus tandanya, lalu buat lagi."),
+    "TEXT_MISSING": Message(
+        "Teks yang dicari belum diisi", "Tulis dulu teks yang ingin dicari."),
     "IMAGE_FORMAT": Message(
         "Format gambar tidak didukung", "Format gambar harus PNG atau JPG."),
 

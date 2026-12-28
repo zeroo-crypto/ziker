@@ -462,7 +462,8 @@ function placeMarkers() {
 const PAGE_COUNT = count => `Dokumen memiliki ${count} halaman.`;
 
 // name: nama hasil bila pengguna tidak mengetiknya. fields: isian yang dikirim. clear: isian yang dikosongkan
-// saat berkas dihapus. need: isian yang harus terisi. hint: petunjuk setelah jumlah halaman diketahui.
+// saat berkas dihapus. need: isian yang harus terisi. differs: isian yang
+// tidak cocok satu sama lain. takes: "locked" atau "damaged" untuk alat yang justru menerima berkas seperti itu. hint: petunjuk setelah jumlah halaman diketahui.
 const TOOLS = {
   merge: { url: "merge", many: true, min: 2, name: () => "merged_document.pdf", busy: "Menggabungkan…", failed: "Gagal menggabungkan" },
   split: {
@@ -500,6 +501,17 @@ const TOOLS = {
     url: "metadata", name: f => `updated_${f}`,
     fields: { title: "meta-title", author: "meta-author", subject: "meta-subject", keywords: "meta-keywords" },
     clear: ["meta-title", "meta-author", "meta-subject", "meta-keywords"], busy: "Menyimpan…", failed: "Gagal menyimpan metadata"
+  },
+  redact: { url: "redact", name: f => `redacted_${f}`, busy: "Menyensor…", failed: "Gagal menyensor" },
+  protect: {
+    url: "protect", name: f => `locked_${f}`, fields: { password: "protect-password" }, clear: ["protect-password", "protect-again"],
+    need: ["protect-password", "Tulis kata sandinya dulu."],
+    differs: () => (byId("protect-password").value === byId("protect-again").value ? null : ["protect-again", "Kata sandinya belum sama."]),
+    busy: "Mengunci…", failed: "Gagal mengunci"
+  },
+  unlock: {
+    url: "unlock", takes: "locked", name: f => `unlocked_${f}`, fields: { password: "unlock-password" }, clear: ["unlock-password"],
+    need: ["unlock-password", "Tulis kata sandinya dulu."], busy: "Membuka kunci…", failed: "Gagal membuka kunci"
   },
   pdf2img: { url: "pdf-to-images", name: f => `${stem(f)}_images.zip`, fields: { dpi: "pdf2img-dpi" }, busy: "Membuat gambar…", failed: "Gagal membuat gambar" },
   img2pdf: { url: "images-to-pdf", many: true, name: () => "images_assembled.pdf", busy: "Menyusun PDF…", failed: "Gagal menyusun PDF" },
@@ -591,8 +603,9 @@ async function inspect(t, entry) {
       const form = new FormData();
       form.append("file", entry.file);
       const data = await (await request("/api/toolbox/inspect", { method: "POST", body: form })).json();
-      if (data.is_encrypted) throw Object.assign(new Error("PDF ini terkunci sandi. Buka kuncinya dulu, lalu pilih lagi."), { code: "PDF_LOCKED" });
-      meta = {
+      if (data.is_encrypted && t.takes !== "locked") throw Object.assign(new Error("PDF ini terkunci sandi. Buka kuncinya dulu di halaman Konten, lalu pilih lagi."), { code: "PDF_LOCKED" });
+      if (!data.is_encrypted && t.takes === "locked") throw Object.assign(new Error("PDF ini bisa dibuka tanpa kata sandi."), { code: "NOT_LOCKED" });
+      meta = data.is_encrypted ? { text: "Terkunci" } : {
         pages: data.page_count,
         size: data.dimensions && [data.dimensions.width, data.dimensions.height],
         unit: "pt",
@@ -602,7 +615,7 @@ async function inspect(t, entry) {
       };
     }
   } catch (error) {
-    if (["PDF_LOCKED", "PDF_UNREADABLE"].includes(error.code) && t.entries.includes(entry)) {
+    if (["PDF_LOCKED", "PDF_UNREADABLE", "NOT_LOCKED"].includes(error.code) && t.entries.includes(entry)) {
       removeEntry(t, entry, false);
       reject(t, `“${entry.file.name}” tidak bisa dipakai. ${error.message}`);
       return;
@@ -748,17 +761,21 @@ function updateRunButton(t) {
 }
 
 /** Kode kesalahan server yang berasal dari isian. Alasannya tampil di bawah kolomnya (F2). */
-const FIELD_CODES = ["PAGES_NOT_NUMBERS", "PAGES_MISSING", "PAGE_OUT_OF_RANGE", "PAGES_ALL_DELETED", "RANGE_INVALID", "ORDER_INCOMPLETE", "NUMBER_FORMAT"];
+const FIELD_CODES = ["PAGES_NOT_NUMBERS", "PAGES_MISSING", "PAGE_OUT_OF_RANGE", "PAGES_ALL_DELETED", "RANGE_INVALID", "ORDER_INCOMPLETE", "NUMBER_FORMAT", "PASSWORD_WRONG", "PASSWORD_TOO_LONG"];
+/** Isi kolom yang dikirim. Spasi di tepi kata sandi adalah bagian dari kata sandinya. */
+const sent = field => ("raw" in field.dataset ? field.value : field.value.trim());
 
 async function runTool(t) {
   if (t.button.disabled) return;
-  if (t.need && !byId(t.need[0]).value.trim()) return complain(...t.need);
+  if (t.need && !sent(byId(t.need[0]))) return complain(...t.need);
+  const wrong = t.differs?.();
+  if (wrong) return complain(...wrong);
   const problem = t.panel?.problem();
-  if (problem) return complain(t.need[0], problem);
+  if (problem) return t.need ? complain(t.need[0], problem) : t.panel.complain(problem);
   const files = t.entries.map(entry => entry.file);
   const form = new FormData();
   files.forEach(file => form.append(t.many ? "files" : "file", file));
-  for (const [field, id] of Object.entries(t.fields || {})) form.append(field, byId(id).value.trim());
+  for (const [field, id] of Object.entries(t.fields || {})) form.append(field, sent(byId(id)));
   for (const [field, value] of Object.entries(t.extra?.() || {})) form.append(field, value);
   const name = t.nameInput?.value.trim() || t.name?.(files[0].name);
 
@@ -783,7 +800,7 @@ async function runTool(t) {
     if (saved > 0) showToast(`Ukurannya berkurang ${formatBytes(saved)}.`, "success", "Kompresi selesai");
   } catch (error) {
     failed = error.message !== CANCELED;
-    const field = FIELD_CODES.includes(error.code) && (t.need?.[0] || Object.values(t.fields)[0]);
+    const field = FIELD_CODES.includes(error.code) && (t.need?.[0] || Object.values(t.fields || {})[0]);
     if (field && t.key === tool && shown(byId(field))) complain(field, error.message);
     else if (failed) showToast(error.message, "error", t.failed);
   } finally {
@@ -996,7 +1013,8 @@ const OPERATIONS = {
   pdf_merge: "Gabungkan PDF", pdf_split: "Pisahkan PDF", pdf_compress: "Kompres PDF", pdf_rotate: "Putar halaman",
   pdf_reorder: "Susun ulang halaman", pdf_delete_pages: "Hapus halaman", pdf_extract_pages: "Ekstrak halaman",
   pdf_watermark: "Beri watermark", pdf_page_numbers: "Nomor halaman", pdf_metadata: "Metadata", pdf_to_images: "PDF ke gambar",
-  images_to_pdf: "Gambar ke PDF", pdf_extract_text: "Ekstrak teks", ocr_document: "OCR lokal", office_convert_to_pdf: "Word ke PDF",
+  images_to_pdf: "Gambar ke PDF", pdf_extract_text: "Ekstrak teks", ocr_document: "OCR lokal",
+  pdf_redact: "Sensor", pdf_protect: "Kunci PDF", pdf_unlock: "Buka kunci PDF", office_convert_to_pdf: "Word ke PDF",
   fs_list_dir: "Baca isi folder", fs_inspect_file: "Periksa berkas", fs_search_files: "Cari berkas", fs_create_dir: "Buat folder",
   fs_rename_file: "Ganti nama", fs_safe_move: "Pindahkan berkas", fs_safe_copy: "Salin berkas", fs_safe_recycle: "Pindahkan ke Recycle Bin"
 };

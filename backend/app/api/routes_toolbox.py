@@ -22,6 +22,7 @@ from backend.app.core.uploads import UploadWorkspace, upload_job, workspace
 from backend.app.engine.ocr.ocr_engine import ocr_engine
 from backend.app.engine.office.office_converter import office_converter
 from backend.app.engine.pdf.lock import pdf_lock
+from backend.app.engine.pdf.protection import parse_boxes, protection_engine
 from backend.app.engine.pdf.pymupdf_engine import DEFAULT_NUMBER_FORMAT, pdf_engine
 from backend.app.engine.pdf.verifier import PDFVerifier
 
@@ -183,13 +184,13 @@ def inspect_pdf_endpoint(file: UploadFile = File(...)):
 
 
 @router.post("/page-images")
-def page_images_endpoint(file: UploadFile = File(...), first: int = Form(1), last: Optional[int] = Form(None)):
+def page_images_endpoint(file: UploadFile = File(...), first: int = Form(1), last: Optional[int] = Form(None), large: bool = Form(False)):
     """
-    Small pictures of the pages first to last. The page asks for them piece by piece.
+    Small pictures of the pages first to last. The page asks for them piece by piece. large: one page, in detail.
     Like /inspect this only looks at a file, so it is not written to the audit log.
     """
     with workspace() as work:
-        answer = pdf_engine.page_images(work.save(file, PDF).path, first, last)
+        answer = pdf_engine.page_images(work.save(file, PDF).path, first, last, large)
         work.cleanup()
         return answer
 
@@ -273,6 +274,53 @@ def metadata_endpoint(
             src.path, out_path, metadata={name: value for name, value in fields.items() if value is not None}
         )
         return download(work, out_path, f"updated_{src.name}")
+
+
+@router.post("/protect")
+def protect_endpoint(file: UploadFile = File(...), password: str = Form("")):
+    """
+    Encrypts a PDF, so that opening it needs the password.
+    """
+    with upload_job("pdf_protect") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".pdf")
+        job.result = protection_engine.protect(src.path, out_path, password)
+        return download(work, out_path, f"locked_{src.name}")
+
+
+@router.post("/unlock")
+def unlock_endpoint(file: UploadFile = File(...), password: str = Form("")):
+    """
+    Removes the password from a PDF. The user has to know it.
+    """
+    with upload_job("pdf_unlock") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".pdf")
+        job.result = protection_engine.unlock(src.path, out_path, password)
+        return download(work, out_path, f"unlocked_{src.name}")
+
+
+@router.post("/find-text")
+def find_text_endpoint(file: UploadFile = File(...), text: str = Form("")):
+    """
+    Where a text stands on the pages. Only looks at the file, so it is not written to the audit log.
+    """
+    with workspace() as work:
+        pages = protection_engine.find_text(work.save(file, PDF).path, text)
+        work.cleanup()
+        return {"pages": pages, "count": sum(map(len, pages.values()))}
+
+
+@router.post("/redact")
+def redact_endpoint(file: UploadFile = File(...), areas: str = Form("")):
+    """
+    Removes the content under the marked areas for good. areas: see parse_boxes.
+    """
+    with upload_job("pdf_redact") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".pdf")
+        job.result = protection_engine.redact(src.path, out_path, parse_boxes(areas))
+        return download(work, out_path, f"redacted_{src.name}")
 
 
 @router.post("/pdf-to-images")

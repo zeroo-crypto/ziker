@@ -106,6 +106,14 @@
 
 ---
 
+### ADR-013: Redaction Removes Content Instead of Covering It
+* **Status:** ACCEPTED (28 December 2026)
+* **Context:** A black box over a text leaves the text in the file. PyMuPDF removes content under an area, but it also takes letters from the lines above and below, and it leaves the same content in other places of the file.
+* **Decision:** `protection.py` removes text through the middle of its letters, blanks the pixels of images, and removes drawings, fields, comments, and links under an area. It also empties title, author, XMP, attachments, thumbnails, and the structure tree, and replaces bookmarks that contain a removed text. The result is written as a new file without earlier versions, then opened again: text that is left under an area makes the operation fail.
+* **Consequences:** The same words elsewhere on the pages stay unless they are marked; the search marks all of them. Tagged documents lose their accessibility structure. A vector shape that a box only partly touches is removed as a whole when it has curves or many lines.
+
+---
+
 ## 2. OPEN DECISIONS (Marked for Explicit Clarification / Evaluation)
 
 ### [OPEN DECISION 01] Desktop Wrapper vs. Local Browser Workstation

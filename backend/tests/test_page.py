@@ -1,5 +1,5 @@
 """
-T3: the page itself. One window, six pages, fifteen tools, nothing from the network (PRD 2, 3.1, 5.1)
+T3: the page itself. One window, six pages, every tool once, nothing from the network (PRD 2, 3.1, 5.1)
 """
 
 import re
@@ -12,7 +12,7 @@ from backend.app.engine.pdf.pymupdf_engine import PAGES_AT_ONCE
 
 STATIC = Path(__file__).parents[1] / "app" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
-SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "macos.js", "desktop.js")}
+SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "sheets.js", "macos.js", "desktop.js")}
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
 MOTION_CSS = (STATIC / "motion.css").read_text(encoding="utf-8")
 EVERYTHING = {"index.html": HTML, "styles.css": CSS, "motion.css": MOTION_CSS, **SCRIPTS}
@@ -20,13 +20,13 @@ EVERYTHING = {"index.html": HTML, "styles.css": CSS, "motion.css": MOTION_CSS, *
 PAGES = {
     "pages": ["merge", "split", "rotate", "reorder", "delete-pages", "extract-pages"],
     "convert": ["compress", "pdf2img", "img2pdf", "ocr", "office"],
-    "content": ["watermark", "page-numbers", "metadata", "text"],
+    "content": ["watermark", "page-numbers", "metadata", "text", "redact", "protect", "unlock"],
 }
 
 
 def test_each_tool_is_on_exactly_one_page():
     found = re.findall(r'class="tool-btn" data-tool="([\w-]+)" data-category="(\w+)"', HTML)
-    assert len(found) == 15
+    assert len(found) == sum(map(len, PAGES.values()))
     assert {page: [tool for tool, on in found if on == page] for page in PAGES} == PAGES
 
 
@@ -76,10 +76,26 @@ def test_ids_are_unique_and_exist_for_the_script():
 
 def test_forms_start_empty():
     names = re.findall(r'<input type="text" id="filename-[\w-]+"[^>]*>', HTML)
-    assert len(names) == 14 and not [tag for tag in names if "value=" in tag]
+    assert len(names) == sum(map(len, PAGES.values())) - 1 and not [tag for tag in names if "value=" in tag]
     assert re.search(r'id="text-box" class="[^"]*hidden', HTML)
     assert re.search(r'id="inspector-name">Belum ada file<', HTML)
     assert len(re.findall(r'id="inspector-(?:pages|size|dim|text|title)">—<', HTML)) == 5
+
+
+def test_each_tool_is_in_the_menu_and_has_a_panel():
+    tools = [tool for page in PAGES.values() for tool in page]
+    assert re.findall(r'data-cmd="tool:([\w-]+)"', HTML) == tools
+    for tool in tools:
+        for part in ("pane", "dropzone", "input", "btn-run"):
+            assert f'id="{part}-{tool}"' in HTML, (part, tool)
+        assert re.search(rf'^  "?{tool}"?: \{{', SCRIPTS["app.js"], re.M), tool
+        assert f'[data-ic="{tool}"]' in MOTION_CSS, tool
+
+
+def test_passwords_are_hidden_and_sent_as_typed():
+    """U3: a space at the edge belongs to the password."""
+    fields = re.findall(r'<input type="password"[^>]*>', HTML)
+    assert len(fields) == 3 and all("data-raw" in field and "autocomplete" in field for field in fields)
 
 
 def test_page_pictures_are_asked_in_the_size_the_server_gives():

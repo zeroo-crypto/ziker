@@ -23,6 +23,7 @@ DEFAULT_NUMBER_FORMAT = "Halaman {page} dari {total}"
 DEFAULT_WATERMARK = "RAHASIA"
 PAGES_AT_ONCE = 24  # small pictures in one answer, so a 1.000 page document is read piece by piece
 PICTURE_SIZE = 240  # longest side in pixels
+LARGE_PICTURE = 1500  # for a page that fills the panel
 
 
 def stamp(page: pymupdf.Page, center: pymupdf.Point, text: str, turn: float = 0, **style) -> None:
@@ -457,9 +458,9 @@ class PyMuPDFEngine:
             metrics={"duration_ms": duration_ms}
         )
 
-    def page_images(self, file_path: Path, first: int = 1, last: Optional[int] = None) -> Dict[str, Any]:
+    def page_images(self, file_path: Path, first: int = 1, last: Optional[int] = None, large: bool = False) -> Dict[str, Any]:
         """
-        Small pictures of the pages first to last, at most PAGES_AT_ONCE.
+        Small pictures of the pages first to last, at most PAGES_AT_ONCE. large: one page, in detail.
         The lock is released between pages, so other work does not wait for all of them.
         """
         with pdf_lock:
@@ -467,9 +468,9 @@ class PyMuPDFEngine:
             if not 1 <= first <= total:
                 raise ToolExecutionError(f"Page {first} out of range [1, {total}].", "PAGE_OUT_OF_RANGE", page=first, total=total)
             doc = pymupdf.open(str(file_path))
-        last = min(total, first + PAGES_AT_ONCE - 1, first if last is None else last)
+        last = min(total, first + PAGES_AT_ONCE - 1, first if last is None or large else last)
         try:
-            pages = [self._picture(doc, number) for number in range(first, last + 1)]
+            pages = [self._picture(doc, number, LARGE_PICTURE if large else PICTURE_SIZE) for number in range(first, last + 1)]
         finally:
             with pdf_lock:
                 doc.close()
@@ -477,12 +478,12 @@ class PyMuPDFEngine:
 
     @staticmethod
     @one_at_a_time
-    def _picture(doc: pymupdf.Document, number: int) -> Dict[str, Any]:
+    def _picture(doc: pymupdf.Document, number: int, size: int) -> Dict[str, Any]:
         answer = {"page": number, "width": 0, "height": 0, "image": None}
         try:
             page = doc[number - 1]
             answer["width"], answer["height"] = round(page.rect.width, 1), round(page.rect.height, 1)
-            zoom = PICTURE_SIZE / max(page.rect.width, page.rect.height)
+            zoom = size / max(page.rect.width, page.rect.height)
             pixels = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
             answer["image"] = "data:image/jpeg;base64," + base64.b64encode(pixels.tobytes("jpeg", jpg_quality=82)).decode("ascii")
         except Exception:  # one broken page must not hide the others; it keeps its number

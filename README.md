@@ -25,7 +25,7 @@ Buka **Setelan Windows > Aplikasi > Aplikasi terinstal**, lalu copot ZIKer. Anda
 |---|---|
 | Halaman PDF | Gabungkan, pisahkan, putar, susun ulang, hapus, dan ekstrak halaman |
 | Konversi | Kompres, PDF ke gambar, gambar ke PDF, OCR, Word ke PDF |
-| Konten | Watermark, nomor halaman, ekstrak teks, metadata |
+| Konten | Watermark, nomor halaman, ekstrak teks, metadata, sensor permanen, kunci dan buka kunci dengan kata sandi |
 | Agen | Menjalankan perintah tertulis pada semua dokumen di sebuah folder |
 | Log Audit | Catatan operasi yang pernah dijalankan |
 | Status Sistem | Mesin yang tersedia di komputer ini |

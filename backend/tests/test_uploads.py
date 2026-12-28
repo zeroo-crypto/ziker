@@ -40,6 +40,8 @@ def word(text: str) -> bytes:
 
 
 TWO_PAGES = pdf("Halaman satu dengan teks yang cukup panjang", "Halaman dua dengan teks yang cukup panjang")
+with pymupdf.open(stream=TWO_PAGES, filetype="pdf") as _document:
+    LOCKED = _document.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="sandi", owner_pw="sandi")
 
 # Every route that accepts a file: (route, form field, extension, content, form data)
 ROUTES = [
@@ -58,9 +60,14 @@ ROUTES = [
     ("page-numbers", "file", "pdf", TWO_PAGES, {}),
     ("metadata", "file", "pdf", TWO_PAGES, {"title": "Judul"}),
     ("pdf-to-images", "file", "pdf", TWO_PAGES, {}),
+    ("protect", "file", "pdf", TWO_PAGES, {"password": "sandi"}),
+    ("unlock", "file", "pdf", LOCKED, {"password": "sandi"}),
+    ("find-text", "file", "pdf", TWO_PAGES, {"text": "teks"}),
+    ("redact", "file", "pdf", TWO_PAGES, {"areas": '{"1": [[0, 0, 0.5, 0.5]]}'}),
     ("ocr", "file", "pdf", TWO_PAGES, {}),
     ("convert-office", "file", "docx", word("Isi dokumen"), {}),
 ]
+ONLY_LOOKING = ("inspect", "page-images", "find-text")  # not an operation, so not in the audit log
 every_route = pytest.mark.parametrize("route,field,ext,content,data", ROUTES, ids=[r[0] for r in ROUTES])
 
 
