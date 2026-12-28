@@ -301,6 +301,279 @@ function makeBox(sheet, at, { name, change = () => {}, remove = null, ratio = nu
   t.check = () => (total() ? undefined : "Belum ada yang ditandai. Tarik kotak di atas bagian yang ingin dihapus.");
 }
 
+// --- Potong tepi (U4) ---
+{
+  const t = TOOLS.crop, START = [.08, .08, .92, .92], MM = 25.4 / 72;
+  let box = null, at = [...START];
+
+  function tell() {
+    const [left, top, right, bottom] = at;
+    const size = [(right - left) * sheet.width, (bottom - top) * sheet.height].map(n => Math.round(n * MM));
+    sheet.canReset(String(at) !== String(START));
+    sheet.say(`Yang terang yang tersisa: ${size.join(" × ")} mm.`);
+  }
+  const sheet = makeSheet(t, {
+    reset: "Kembalikan",
+    onReset() { at = [...START]; box.at = [...at]; box.draw(); tell(); },
+    onFile() { at = [...START]; },
+    onPage() {
+      box = makeBox(sheet, at, { name: "Bagian yang tersisa", change(now) { at = now; tell(); } });
+      box.el.classList.add("keep");
+      tell();
+    }
+  });
+  sheet.layer.addEventListener("pointerdown", e => { // menarik ukuran baru dari luar kotak
+    if (e.button !== 0 || e.target !== sheet.layer || !box) return;
+    const size = sheet.size, before = [...at];
+    e.preventDefault();
+    box.at = [clamp((e.clientX - size.left) / size.width), clamp((e.clientY - size.top) / size.height)].flatMap((n, i, all) => (i ? [...all, ...all] : []));
+    box.drag(e, "se", kept => {
+      const [left, top, right, bottom] = box.at;
+      if (!kept || (right - left) * size.width < 24 || (bottom - top) * size.height < 24) { box.at = at = before; box.draw(); }
+      tell();
+      box.el.focus({ preventScroll: true });
+    });
+  });
+  t.extra = () => ({ box: JSON.stringify(at), pages: byId("crop-pages").value === "all" ? "all" : sheet.page });
+}
+
+// --- Tanda tangan (U4) ---
+{
+  const t = TOOLS.sign, pad = byId("sign-pad"), brush = pad.getContext("2d"), picker = byId("sign-image"), clean = byId("sign-clean");
+  const PAD = { width: 440, height: 130, scale: 3 }, WIDE = 1000; // ukuran papan gambar, dan lebar terbesar gambar yang dikirim
+  const START = [.56, .78, .9, .88];
+  let strokes = [], photo = null; // salah satu: goresan, atau gambar yang dipilih
+  let signature = null; // { file, url, ratio }
+  let box = null, at = null, turn = 0;
+  Object.assign(pad, { width: PAD.width * PAD.scale, height: PAD.height * PAD.scale });
+
+  // Goresan: titik yang rapat dihubungkan lewat titik tengahnya. Goresan yang cepat lebih tipis, seperti pena.
+  function paint() {
+    brush.setTransform(PAD.scale, 0, 0, PAD.scale, 0, 0);
+    brush.clearRect(0, 0, PAD.width, PAD.height);
+    Object.assign(brush, { lineCap: "round", lineJoin: "round", strokeStyle: byId("sign-ink").value, fillStyle: byId("sign-ink").value });
+    for (const points of strokes) {
+      if (points.length < 3) {
+        brush.beginPath();
+        brush.arc(points[0].x, points[0].y, 1.6, 0, 7);
+        brush.fill();
+        continue;
+      }
+      let wide = 2.6;
+      for (let i = 1; i < points.length - 1; i++) {
+        const [a, b, c] = points.slice(i - 1, i + 2);
+        const speed = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, b.when - a.when);
+        wide += (clamp(3.4 - speed * 1.5, 1.4, 3.4) - wide) * .3;
+        brush.lineWidth = wide;
+        brush.beginPath();
+        brush.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2);
+        brush.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2);
+        brush.stroke();
+      }
+    }
+  }
+
+  /** Latar yang terang menjadi tembus pandang, supaya kertas fotonya tidak ikut. */
+  function dropPaper(pixels) {
+    const { data } = pixels;
+    let paper = 0;
+    for (let i = 0; i < data.length; i += 4 * 97) paper = Math.max(paper, (data[i] + data[i + 1] + data[i + 2]) / 3);
+    const light = paper * .82, dark = paper * .55;
+    for (let i = 0; i < data.length; i += 4) {
+      const now = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      data[i + 3] = Math.round(data[i + 3] * clamp((light - now) / (light - dark)));
+    }
+  }
+  /** Gambar yang tepinya sudah dibuang. null: kosong. */
+  function trimmed(source) {
+    const { width, height } = source, { data } = source.getContext("2d").getImageData(0, 0, width, height);
+    let [left, top, right, bottom] = [width, height, -1, -1];
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3] > 12) {
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    if (right < left) return null;
+    const cut = document.createElement("canvas");
+    Object.assign(cut, { width: right - left + 1, height: bottom - top + 1 });
+    cut.getContext("2d").drawImage(source, -left, -top);
+    return cut;
+  }
+
+  /** Menyiapkan gambar yang dikirim, lalu menampilkannya di halaman. */
+  async function prepare() {
+    const mine = ++turn;
+    let source = pad;
+    if (photo) {
+      const scale = Math.min(1, WIDE / photo.naturalWidth);
+      source = document.createElement("canvas");
+      Object.assign(source, { width: Math.max(1, Math.round(photo.naturalWidth * scale)), height: Math.max(1, Math.round(photo.naturalHeight * scale)) });
+      const tools = source.getContext("2d");
+      tools.drawImage(photo, 0, 0, source.width, source.height);
+      if (clean.checked) {
+        const pixels = tools.getImageData(0, 0, source.width, source.height);
+        dropPaper(pixels);
+        tools.putImageData(pixels, 0, 0);
+      }
+    }
+    const cut = (strokes.length || photo) && trimmed(source);
+    const blob = cut && await new Promise(done => cut.toBlob(done, "image/png"));
+    if (mine !== turn) return; // sudah digambar lagi
+    if (signature) URL.revokeObjectURL(signature.url);
+    signature = blob ? { file: new File([blob], "tanda-tangan.png", { type: "image/png" }), url: URL.createObjectURL(blob), ratio: cut.width / cut.height } : null;
+    fadeTo(byId("btn-clear-sign-pad"), Boolean(signature));
+    place(true);
+  }
+
+  function tell() {
+    if (!signature) sheet.say("Gambar tanda tangannya di bawah, atau pilih gambarnya.");
+    else sheet.say(byId("sign-pages").value === "all" ? `Dibubuhkan di semua halaman (${sheet.count}).` : `Dibubuhkan di halaman ${sheet.page}. Geser ke tempatnya.`);
+  }
+  /** Letaknya tetap saat gambarnya diganti, dan tingginya mengikuti bentuk gambar yang baru. */
+  function place(fresh = false) {
+    if (!sheet.count) return;
+    const old = box;
+    if (old) { old.el.remove(); box = null; }
+    if (signature && sheet.width) {
+      const [left, top, right] = at || START, wide = right - left;
+      const tall = wide * sheet.width / sheet.height / signature.ratio;
+      const fit = Math.min(1, .9 / tall), y = clamp(top, 0, 1 - tall * fit);
+      box = makeBox(sheet, [left, y, left + wide * fit, y + tall * fit], { name: "Tanda tangan", ratio: signature.ratio, change(now) { at = now; } });
+      at = box.at;
+      box.el.classList.add("picture");
+      box.el.style.backgroundImage = `url(${signature.url})`;
+      if (fresh && !old) enter(box.el, { transform: "scale(.8)" }, { ease: "pop" });
+    }
+    tell();
+  }
+  const sheet = makeSheet(t, {
+    reset: "Kembalikan letaknya",
+    onReset() { at = null; place(); sheet.canReset(false); },
+    onFile() { at = null; box = null; },
+    onPage() { box = null; place(); }
+  });
+  sheet.layer.addEventListener("pointerup", () => sheet.canReset(Boolean(at && box)));
+
+  // Menggambar di papan
+  let stroke = null;
+  const point = e => {
+    const area = pad.getBoundingClientRect();
+    return { x: (e.clientX - area.left) / area.width * PAD.width, y: (e.clientY - area.top) / area.height * PAD.height, when: e.timeStamp };
+  };
+  pad.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    if (photo) { photo = null; strokes = []; showPhoto(); }
+    pad.setPointerCapture(e.pointerId);
+    strokes.push(stroke = [point(e)]);
+    forgive("sign-pad");
+    paint();
+  });
+  pad.addEventListener("pointermove", e => {
+    if (!stroke) return;
+    stroke.push(...(e.getCoalescedEvents?.() || [e]).map(point));
+    paint();
+  });
+  ["pointerup", "pointercancel"].forEach(name => pad.addEventListener(name, () => { if (stroke) { stroke = null; prepare(); } }));
+
+  function showPhoto() {
+    byId("sign-photo").src = photo ? photo.src : "data:,";
+    show(byId("sign-photo"), Boolean(photo));
+    reveal(byId("sign-clean-box"), Boolean(photo));
+  }
+  byId("btn-sign-image").addEventListener("click", () => picker.click());
+  picker.addEventListener("change", () => {
+    const file = picker.files[0];
+    picker.value = "";
+    if (!file) return;
+    const image = new Image();
+    image.onload = () => {
+      if (photo) URL.revokeObjectURL(photo.src);
+      photo = image;
+      strokes = [];
+      paint();
+      forgive("sign-pad");
+      showPhoto();
+      prepare();
+    };
+    image.onerror = () => { URL.revokeObjectURL(image.src); complain("sign-pad", "Gambar itu tidak bisa dibaca. Pakai PNG atau JPG."); };
+    image.src = URL.createObjectURL(file);
+  });
+  byId("btn-clear-sign-pad").addEventListener("click", () => { strokes = []; photo = null; paint(); showPhoto(); prepare(); });
+  byId("sign-ink").addEventListener("change", () => { paint(); if (strokes.length) prepare(); });
+  clean.addEventListener("change", prepare);
+  byId("sign-pages").addEventListener("change", tell);
+
+  t.differs = () => (signature ? null : ["sign-pad", "Gambar dulu tanda tangannya, atau pilih gambarnya."]);
+  t.extra = () => ({ image: signature.file, box: JSON.stringify(at), pages: byId("sign-pages").value === "all" ? "all" : sheet.page });
+}
+
+// --- Isi formulir (U4) ---
+{
+  const t = TOOLS.form;
+  let fields = [], answers = new Map(); // nomor kolom -> isi. Hanya yang diubah yang dikirim.
+  const valueOf = field => (answers.has(field.id) ? answers.get(field.id) : field.value);
+
+  function tell() {
+    const groups = new Map(); // satu kelompok pilihan bulat dihitung satu kolom
+    for (const field of fields) {
+      const key = field.kind === "radio" ? `radio ${field.name}` : field.id;
+      groups.set(key, groups.get(key) || Boolean(valueOf(field)));
+    }
+    const done = [...groups.values()].filter(Boolean).length;
+    sheet.canReset(answers.size > 0);
+    sheet.say(`${done} dari ${groups.size} kolom terisi.`);
+  }
+  function answer(field, value) {
+    if (field.kind === "radio" && value) for (const other of fields) if (other.kind === "radio" && other.name === field.name && other !== field) answers.set(other.id, false);
+    answers.set(field.id, value);
+    tell();
+  }
+  function control(field) {
+    const el = document.createElement(field.kind === "choice" ? "select" : field.multiline ? "textarea" : "input");
+    const [left, top, right, bottom] = field.box;
+    el.className = `form-field ${field.kind}`;
+    el.setAttribute("aria-label", field.label);
+    el.title = field.label;
+    Object.assign(el.style, { left: `${left * 100}%`, top: `${top * 100}%`, width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%` });
+    el.style.setProperty("--h", (bottom - top) * 100);
+    if (field.kind === "choice") {
+      const choices = field.choices.some(([value]) => value === field.value) ? field.choices : [[field.value, field.value], ...field.choices];
+      el.append(...choices.map(([value, text]) => new Option(text, value)));
+    } else if (field.kind !== "text") {
+      Object.assign(el, { type: field.kind === "check" ? "checkbox" : "radio", name: `form ${field.name}`, checked: valueOf(field) });
+      el.addEventListener("change", () => answer(field, el.checked));
+      return el;
+    } else if (field.limit) el.maxLength = field.limit;
+    el.value = valueOf(field);
+    el.addEventListener("input", () => answer(field, el.value));
+    return el;
+  }
+  const sheet = makeSheet(t, {
+    reset: "Kembalikan isian",
+    onReset() { answers = new Map(); draw(); tell(); },
+    async onFile(there) {
+      fields = [];
+      answers = new Map();
+      if (!there) return;
+      const entry = t.entries[0], form = new FormData();
+      form.append("file", entry.file);
+      let problem = "PDF ini tidak punya kolom isian. Untuk menulis di atasnya, minta versi formulirnya.";
+      try {
+        const found = (await (await request("/api/toolbox/form-fields", { method: "POST", body: form })).json()).fields;
+        if (t.entries[0] !== entry) return;
+        if (found.length) { fields = found; return; }
+      } catch (error) { problem = error.message; }
+      if (t.entries[0] !== entry) return;
+      removeEntry(t, entry, false);
+      reject(t, `“${entry.file.name}” tidak bisa dipakai. ${problem}`);
+    },
+    onPage() { draw(); tell(); }
+  });
+  function draw() {
+    sheet.layer.replaceChildren(...fields.filter(field => field.page === sheet.page).map(control));
+  }
+  t.extra = () => ({ values: JSON.stringify(Object.fromEntries(answers)), flatten: byId("form-after").value === "lock" });
+  t.check = () => (answers.size || byId("form-after").value === "lock" ? undefined : "Belum ada yang diisi. Ketuk kolomnya di atas halaman.");
+}
+
 // --- Kata sandi: tombol mata menampilkan isinya ---
 $$("[data-reveal]").forEach(button => button.addEventListener("click", () => {
   const on = button.getAttribute("aria-pressed") !== "true";

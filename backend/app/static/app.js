@@ -502,6 +502,10 @@ const TOOLS = {
     fields: { title: "meta-title", author: "meta-author", subject: "meta-subject", keywords: "meta-keywords" },
     clear: ["meta-title", "meta-author", "meta-subject", "meta-keywords"], busy: "Menyimpan…", failed: "Gagal menyimpan metadata"
   },
+  crop: { url: "crop", name: f => `cropped_${f}`, busy: "Memotong…", failed: "Gagal memotong" },
+  sign: { url: "sign", name: f => `signed_${f}`, busy: "Membubuhkan…", failed: "Gagal membubuhkan tanda tangan" },
+  form: { url: "fill-form", name: f => `filled_${f}`, busy: "Menyimpan…", failed: "Gagal menyimpan formulir" },
+  repair: { url: "repair", takes: "damaged", name: f => `repaired_${f}`, busy: "Memperbaiki…", failed: "Gagal memperbaiki" },
   redact: { url: "redact", name: f => `redacted_${f}`, busy: "Menyensor…", failed: "Gagal menyensor" },
   protect: {
     url: "protect", name: f => `locked_${f}`, fields: { password: "protect-password" }, clear: ["protect-password", "protect-again"],
@@ -615,7 +619,8 @@ async function inspect(t, entry) {
       };
     }
   } catch (error) {
-    if (["PDF_LOCKED", "PDF_UNREADABLE", "NOT_LOCKED"].includes(error.code) && t.entries.includes(entry)) {
+    if (error.code === "PDF_UNREADABLE" && t.takes === "damaged") meta = { text: "Tidak terbaca" };
+    else if (["PDF_LOCKED", "PDF_UNREADABLE", "NOT_LOCKED"].includes(error.code) && t.entries.includes(entry)) {
       removeEntry(t, entry, false);
       reject(t, `“${entry.file.name}” tidak bisa dipakai. ${error.message}`);
       return;
@@ -798,6 +803,9 @@ async function runTool(t) {
     done = true;
     const saved = Number(res.headers.get("X-Bytes-Saved"));
     if (saved > 0) showToast(`Ukurannya berkurang ${formatBytes(saved)}.`, "success", "Kompresi selesai");
+    const rescued = Number(res.headers.get("X-Pages-Recovered"));
+    if (rescued && res.headers.get("X-Was-Damaged") === "0") showToast("Berkas ini tidak rusak. Salinannya ditulis ulang supaya rapi.", "info", "Tidak ada yang rusak");
+    else if (rescued) showToast(`${rescued} halaman diselamatkan. Periksa isinya sebelum berkas lama dihapus.`, "success", "PDF diperbaiki");
   } catch (error) {
     failed = error.message !== CANCELED;
     const field = FIELD_CODES.includes(error.code) && (t.need?.[0] || Object.values(t.fields || {})[0]);
@@ -1014,6 +1022,7 @@ const OPERATIONS = {
   pdf_reorder: "Susun ulang halaman", pdf_delete_pages: "Hapus halaman", pdf_extract_pages: "Ekstrak halaman",
   pdf_watermark: "Beri watermark", pdf_page_numbers: "Nomor halaman", pdf_metadata: "Metadata", pdf_to_images: "PDF ke gambar",
   images_to_pdf: "Gambar ke PDF", pdf_extract_text: "Ekstrak teks", ocr_document: "OCR lokal",
+  pdf_crop: "Potong tepi", pdf_sign: "Tanda tangan", pdf_fill_form: "Isi formulir", pdf_repair: "Perbaiki PDF",
   pdf_redact: "Sensor", pdf_protect: "Kunci PDF", pdf_unlock: "Buka kunci PDF", office_convert_to_pdf: "Word ke PDF",
   fs_list_dir: "Baca isi folder", fs_inspect_file: "Periksa berkas", fs_search_files: "Cari berkas", fs_create_dir: "Buat folder",
   fs_rename_file: "Ganti nama", fs_safe_move: "Pindahkan berkas", fs_safe_copy: "Salin berkas", fs_safe_recycle: "Pindahkan ke Recycle Bin"

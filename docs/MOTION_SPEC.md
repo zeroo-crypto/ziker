@@ -2,7 +2,7 @@
 
 Pasangan dari `docs/PRD_APP_DESKTOP.md`. Setiap animasi punya kode. Sebuah kode selesai jika gerak masuk, gerak keluar, dan mode gerak dikurangi sudah diperiksa di layar.
 
-Kolom **Status** menunjukkan keadaan setelah tahap U3 (28 Desember 2026):
+Kolom **Status** menunjukkan keadaan setelah tahap U4 (28 Desember 2026):
 **Selesai** = sesuai spesifikasi dan sudah diperiksa. **Disesuaikan** = selesai, dengan perubahan yang tertulis di kolom Gerakan. **Tidak berlaku** = elemennya sudah tidak ada.
 
 Penyesuaian terbanyak berasal dari susunan satu jendela (PRD KT2): tidak ada wallpaper, dan bilah bawah menempel di dalam jendela setinggi 72 px. Hasil pemeriksaan tiap kode ada di bagian 8.
@@ -219,8 +219,9 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | P19 | Halaman digeser untuk disusun | Geser | Terangkat skala 1,04 dengan bayangan. Halaman lain memberi tempat dengan `flip`. Dengan keyboard: Spasi mengangkat dan meletakkan, panah memindahkan, Esc membatalkan | `base` | Selesai |
 | P20 | Halaman | Santai | Naik 4 px | `release`, `e-pop` | Selesai |
 | P21 | Isi panel alat | Geser | Kepala, area pilih berkas, isian, dan tombol datang berurutan dengan jeda 35 ms, dari arah asal panelnya | `slide`, `window`, `e-glide` | Selesai |
-| P22 | Halaman besar berganti (Sensor) | Geser | Lembar baru masuk 50 px dari arah halamannya. Selama gambarnya dimuat, lembar lama meredup | `slide`, `e-glide` | Selesai |
+| P22 | Halaman besar berganti (Potong Tepi, Tanda Tangan, Isi Formulir, Sensor) | Geser | Lembar baru masuk 50 px dari arah halamannya. Selama gambarnya dimuat, lembar lama meredup | `slide`, `e-glide` | Selesai |
 | P23 | Kotak tanda | Ketuk | Mengikuti kursor tanpa jeda. Sudut dan tombol hapus memudar masuk saat disorot. Kotak dari tombol muncul dengan skala 0,8 ke 1, dan yang dihapus mengecil ke 0,9 | `quick`, `e-pop` | Selesai |
+| P24 | Tanda tangan muncul di halaman | Ketuk | Skala 0,8 ke 1 setelah goresan pertama selesai. Goresannya sendiri mengikuti kursor tanpa jeda | `slide`, `e-pop` | Selesai |
 
 ### F. Formulir dan tombol
 
@@ -328,6 +329,10 @@ Dipakai oleh S2 dan P2. Satu putaran memakai 600 ms dengan `--e-calm`, lalu diam
 | Ekstrak Teks | Huruf T tergambar dari atas ke bawah | Selesai |
 | OCR Lokal | Garis pindai turun dari atas ke bawah bingkai | Selesai |
 | Word ke PDF | Huruf W tergambar ulang | Selesai |
+| Potong Tepi | Dua siku saling menjauh, lalu kembali | Selesai |
+| Tanda Tangan | Goresan tergambar dari kiri ke kanan | Selesai |
+| Isi Formulir | Garis memendek, lalu tanda centang tergambar | Selesai |
+| Perbaiki PDF | Kunci pas berayun | Selesai |
 | Sensor | Garis tebal tergambar dari kiri ke kanan | Selesai |
 | Kunci PDF | Gembok menutup, lubang kuncinya menebal | Selesai |
 | Buka Kunci | Gembok membuka miring | Selesai |
@@ -452,6 +457,7 @@ L2, animasi berulang saat diperkecil, dan bagian 7 butir 6 diperiksa di aplikasi
 | P21 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | P22 | [x] | [x] | [x] | [x] | – | [x] | Selesai |
 | P23 | [x] | [x] | [x] | [x] | – | [x] | Selesai |
+| P24 | [x] | [x] | [x] | – | – | [x] | Selesai |
 | F1 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | F2 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | F3 | [x] | [x] | [x] | – | [x] | [x] | Selesai |

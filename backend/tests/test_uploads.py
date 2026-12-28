@@ -43,6 +43,16 @@ TWO_PAGES = pdf("Halaman satu dengan teks yang cukup panjang", "Halaman dua deng
 with pymupdf.open(stream=TWO_PAGES, filetype="pdf") as _document:
     LOCKED = _document.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="sandi", owner_pw="sandi")
 
+def _signature() -> tuple:
+    image = Image.new("RGB", (200, 100), "red")
+    image.paste("blue", (100, 0, 200, 100))
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    return ("ttd.png", buffer.getvalue(), "image/png")
+
+
+SIGNATURE = _signature()
+
 # Every route that accepts a file: (route, form field, extension, content, form data)
 ROUTES = [
     ("merge", "files", "pdf", TWO_PAGES, {}),
@@ -64,15 +74,22 @@ ROUTES = [
     ("unlock", "file", "pdf", LOCKED, {"password": "sandi"}),
     ("find-text", "file", "pdf", TWO_PAGES, {"text": "teks"}),
     ("redact", "file", "pdf", TWO_PAGES, {"areas": '{"1": [[0, 0, 0.5, 0.5]]}'}),
+    ("crop", "file", "pdf", TWO_PAGES, {"box": "[0, 0, 0.5, 0.5]"}),
+    ("sign", "file", "pdf", TWO_PAGES, {"box": "[0, 0, 0.5, 0.5]", "image": SIGNATURE}),
+    ("form-fields", "file", "pdf", TWO_PAGES, {}),
+    ("fill-form", "file", "pdf", TWO_PAGES, {}),
+    ("repair", "file", "pdf", TWO_PAGES, {}),
     ("ocr", "file", "pdf", TWO_PAGES, {}),
     ("convert-office", "file", "docx", word("Isi dokumen"), {}),
 ]
-ONLY_LOOKING = ("inspect", "page-images", "find-text")  # not an operation, so not in the audit log
+ONLY_LOOKING = ("inspect", "page-images", "find-text", "form-fields")  # not an operation, so not in the audit log
 every_route = pytest.mark.parametrize("route,field,ext,content,data", ROUTES, ids=[r[0] for r in ROUTES])
 
 
 def upload(route, field, names, content, data):
     files = [(field, (name, content, "application/octet-stream")) for name in names]
+    files += [(key, value) for key, value in data.items() if isinstance(value, tuple)]
+    data = {key: value for key, value in data.items() if not isinstance(value, tuple)}
     return client.post(f"/api/toolbox/{route}", files=files, data=data)
 
 

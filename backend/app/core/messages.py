@@ -26,6 +26,8 @@ MESSAGES: Dict[str, Message] = {
         "Gambar rusak atau tidak terbaca", "Gambar “{file}” tidak bisa dibaca. Simpan ulang gambarnya atau pilih gambar lain."),
     "WORD_UNREADABLE": Message(
         "Dokumen Word tidak terbaca", "“{file}” rusak atau bukan dokumen Word. Buka di Word, simpan ulang sebagai .docx, lalu coba lagi."),
+    "REPAIR_FAILED": Message(
+        "Tidak ada yang bisa diselamatkan", "Tidak ada halaman yang bisa diselamatkan dari “{file}”. Cari salinan lain, misalnya dari pengirimnya."),
     "FILE_TYPE": Message(
         "Jenis berkas tidak sesuai", "Jenis berkas “{file}” tidak diterima di sini. Pilih berkas {accepted}."),
     "FILE_MISSING": Message(
@@ -64,6 +66,10 @@ MESSAGES: Dict[str, Message] = {
         "Belum ada bagian yang ditandai", "Belum ada bagian yang ditandai. Tarik kotak di atas bagian yang dimaksud."),
     "AREAS_INVALID": Message(
         "Tanda di halaman tidak dikenali", "Tanda di halaman tidak bisa dibaca. Hapus tandanya, lalu buat lagi."),
+    "SIGNATURE_MISSING": Message(
+        "Tanda tangan belum ada", "Gambar dulu tanda tangannya, atau pilih gambarnya."),
+    "FIELDS_INVALID": Message(
+        "Isian tidak dikenali", "Isiannya tidak cocok dengan formulir ini. Pilih lagi berkasnya, lalu isi ulang."),
     "TEXT_MISSING": Message(
         "Teks yang dicari belum diisi", "Tulis dulu teks yang ingin dicari."),
     "IMAGE_FORMAT": Message(

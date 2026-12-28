@@ -105,6 +105,6 @@ def test_every_code_of_the_spec_has_a_result():
     """No code may be forgotten: section 4 lists them, section 8 says how each one was checked."""
     listed, results = SPEC[SPEC.index("## 4."):SPEC.index("## 5.")], SPEC[SPEC.index("## 8."):]
     codes = re.findall(r"^\| ([A-Z]\d+) \|", listed, re.M)
-    assert len(codes) == len(set(codes)) == 133
+    assert len(codes) == len(set(codes)) == 134
     assert re.findall(r"^\| ([A-Z]\d+) \|", results, re.M) == codes
     assert not re.search(r"\| (?:Baru|Ubah|Ada)\b[^|]*\|$", listed, re.M)

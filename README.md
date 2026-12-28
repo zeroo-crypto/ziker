@@ -23,9 +23,9 @@ Buka **Setelan Windows > Aplikasi > Aplikasi terinstal**, lalu copot ZIKer. Anda
 
 | Halaman | Isi |
 |---|---|
-| Halaman PDF | Gabungkan, pisahkan, putar, susun ulang, hapus, dan ekstrak halaman |
-| Konversi | Kompres, PDF ke gambar, gambar ke PDF, OCR, Word ke PDF |
-| Konten | Watermark, nomor halaman, ekstrak teks, metadata, sensor permanen, kunci dan buka kunci dengan kata sandi |
+| Halaman PDF | Gabungkan, pisahkan, putar, susun ulang, hapus, ekstrak, dan potong tepi halaman |
+| Konversi | Kompres, PDF ke gambar, gambar ke PDF, OCR, Word ke PDF, perbaiki PDF yang rusak |
+| Konten | Watermark, nomor halaman, ekstrak teks, metadata, tanda tangan, isi formulir, sensor permanen, kunci dan buka kunci dengan kata sandi |
 | Agen | Menjalankan perintah tertulis pada semua dokumen di sebuah folder |
 | Log Audit | Catatan operasi yang pernah dijalankan |
 | Status Sistem | Mesin yang tersedia di komputer ini |
@@ -34,6 +34,12 @@ Dua program tambahan bersifat pilihan dan tidak ikut terpasang:
 
 - **Tesseract** diperlukan agar OCR bisa membaca hasil pindai dan gambar.
 - **LibreOffice** membuat hasil Word ke PDF lebih mirip aslinya. Tanpa LibreOffice, aplikasi memakai mesin bawaan yang lebih sederhana.
+
+Yang perlu diketahui:
+
+- **Potong Tepi** menyembunyikan bagian luarnya, bukan menghapusnya. Untuk menghapus isi rahasia, pakai **Sensor**.
+- **Tanda Tangan** membubuhkan gambar, bukan tanda tangan elektronik bersertifikat.
+- **Isi Formulir** hanya untuk PDF yang punya kolom isian, dan tidak menjalankan hitungan otomatis di dalam formulir. Tulisan Arab belum tersambung dengan benar.
 
 ## Privasi dan keamanan
 

@@ -21,6 +21,7 @@ from backend.app.core.file_types import IMAGES, OFFICE, PDF
 from backend.app.core.uploads import UploadWorkspace, upload_job, workspace
 from backend.app.engine.ocr.ocr_engine import ocr_engine
 from backend.app.engine.office.office_converter import office_converter
+from backend.app.engine.pdf.editing import editing_engine, parse_box, parse_pages
 from backend.app.engine.pdf.lock import pdf_lock
 from backend.app.engine.pdf.protection import parse_boxes, protection_engine
 from backend.app.engine.pdf.pymupdf_engine import DEFAULT_NUMBER_FORMAT, pdf_engine
@@ -321,6 +322,73 @@ def redact_endpoint(file: UploadFile = File(...), areas: str = Form("")):
         out_path = work.output(".pdf")
         job.result = protection_engine.redact(src.path, out_path, parse_boxes(areas))
         return download(work, out_path, f"redacted_{src.name}")
+
+
+@router.post("/crop")
+def crop_endpoint(file: UploadFile = File(...), box: str = Form(""), pages: str = Form("all")):
+    """
+    Shows only a part of the pages. box: see parse_box. pages: 'all' or one number.
+    """
+    with upload_job("pdf_crop") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".pdf")
+        job.result = editing_engine.crop(src.path, out_path, parse_box(box), parse_pages(pages))
+        return download(work, out_path, f"cropped_{src.name}")
+
+
+@router.post("/sign")
+def sign_endpoint(
+    file: UploadFile = File(...), image: Optional[UploadFile] = File(None), box: str = Form(""), pages: str = Form("all")
+):
+    """
+    Puts a picture of a signature on the pages. box: see parse_box. pages: 'all' or one number.
+    """
+    with upload_job("pdf_sign") as (work, job):
+        src = work.save(file, PDF)
+        if image is None:
+            raise ToolExecutionError("No signature was given.", "SIGNATURE_MISSING")
+        picture = work.save(image, IMAGES)
+        out_path = work.output(".pdf")
+        job.result = editing_engine.sign(src.path, out_path, picture.path, parse_box(box), parse_pages(pages))
+        return download(work, out_path, f"signed_{src.name}")
+
+
+@router.post("/form-fields")
+def form_fields_endpoint(file: UploadFile = File(...)):
+    """
+    The fields of a form. Only looks at the file, so it is not written to the audit log.
+    """
+    with workspace() as work:
+        fields = editing_engine.form_fields(work.save(file, PDF).path)
+        work.cleanup()
+        return {"fields": fields}
+
+
+@router.post("/fill-form")
+def fill_form_endpoint(file: UploadFile = File(...), values: str = Form("{}"), flatten: bool = Form(False)):
+    """
+    Fills in a form. values: see EditingEngine.fill_form.
+    """
+    with upload_job("pdf_fill_form") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".pdf")
+        job.result = editing_engine.fill_form(src.path, out_path, values, flatten)
+        return download(work, out_path, f"filled_{src.name}")
+
+
+@router.post("/repair")
+def repair_endpoint(file: UploadFile = File(...)):
+    """
+    Saves the pages of a damaged PDF in a new file.
+    """
+    with upload_job("pdf_repair") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".pdf")
+        job.result = editing_engine.repair(src.path, out_path)
+        return download(work, out_path, f"repaired_{src.name}", {
+            "X-Pages-Recovered": str(job.result.metrics["pages"]),
+            "X-Was-Damaged": str(job.result.metrics["was_damaged"]),
+        })
 
 
 @router.post("/pdf-to-images")

@@ -273,6 +273,10 @@ html:not([data-motion="reduced"]){
 [data-ic="img2pdf"]{--g1:g-shrink-in var(--g)}
 [data-ic="ocr"]{--g2:g-scan var(--g)}
 [data-ic="office"]{--g1:g-write-right var(--g)}
+[data-ic="crop"]{--g1:g-out var(--g);--g2:g-in var(--g)}
+[data-ic="sign"]{--g1:g-stroke var(--g)}
+[data-ic="form"]{--g1:g-shorten var(--g);--g2:g-stroke var(--g)}
+[data-ic="repair"]{--g1:g-swing var(--g)}
 [data-ic="redact"]{--g1:g-stroke var(--g)}
 [data-ic="protect"]{--g1:g-close var(--g);--g2:g-thicken var(--g)}
 [data-ic="unlock"]{--g1:g-open var(--g)}
@@ -285,6 +289,7 @@ html:not([data-motion="reduced"]){
 @keyframes g-right{40%{transform:translateX(2.4px)}}
 @keyframes g-forward{35%{transform:none}68%{transform:translateX(2.4px)}}
 @keyframes g-out{40%{transform:translate(2.6px,-2.6px)}}
+@keyframes g-in{40%{transform:translate(-2.6px,2.6px)}}
 @keyframes g-shorten{40%{transform:scaleX(.8)}}
 @keyframes g-spin{72%{transform:rotate(368deg)}to{transform:rotate(360deg)}}
 @keyframes g-thicken{45%{transform:scale(1.12,1.7)}}

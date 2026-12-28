@@ -18,9 +18,9 @@ MOTION_CSS = (STATIC / "motion.css").read_text(encoding="utf-8")
 EVERYTHING = {"index.html": HTML, "styles.css": CSS, "motion.css": MOTION_CSS, **SCRIPTS}
 
 PAGES = {
-    "pages": ["merge", "split", "rotate", "reorder", "delete-pages", "extract-pages"],
-    "convert": ["compress", "pdf2img", "img2pdf", "ocr", "office"],
-    "content": ["watermark", "page-numbers", "metadata", "text", "redact", "protect", "unlock"],
+    "pages": ["merge", "split", "rotate", "reorder", "delete-pages", "extract-pages", "crop"],
+    "convert": ["compress", "pdf2img", "img2pdf", "ocr", "office", "repair"],
+    "content": ["watermark", "page-numbers", "metadata", "text", "sign", "form", "redact", "protect", "unlock"],
 }
 
 
