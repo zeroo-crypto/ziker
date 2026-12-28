@@ -1,5 +1,5 @@
 """
-ZEROo PDF Agent — The only functions the page may call in the desktop application
+ZIKer — The only functions the page may call in the desktop application
 
 Names starting with an underscore are not visible to JavaScript.
 """

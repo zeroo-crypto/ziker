@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Deterministic PyMuPDF Engine Implementation
+ZIKer — Deterministic PyMuPDF Engine Implementation
 """
 
 import base64

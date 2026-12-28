@@ -1,3 +1,3 @@
 """
-ZEROo PDF Agent — Windows desktop application
+ZIKer — Windows desktop application
 """

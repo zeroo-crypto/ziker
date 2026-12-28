@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Local Office Document Converter & Status Detector
+ZIKer — Local Office Document Converter & Status Detector
 """
 
 import os

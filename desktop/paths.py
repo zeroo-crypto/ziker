@@ -1,7 +1,8 @@
 """
-ZEROo PDF Agent — Location and small settings file of the desktop application
+ZIKer — Location and small settings file of the desktop application
 """
 
+import functools
 import json
 import os
 from pathlib import Path
@@ -11,8 +12,29 @@ from typing import Any, Dict
 def data_dir() -> Path:
     """Application data folder. PDF_AGENT_DATA_DIR replaces it during tests."""
     override = os.environ.get("PDF_AGENT_DATA_DIR")
-    path = Path(override) if override else Path(os.environ["LOCALAPPDATA"]) / "ZEROo" / "PDFAgent"
+    path = Path(override) if override else _named_folder(Path(os.environ["LOCALAPPDATA"]))
     path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+@functools.cache
+def _named_folder(root: Path) -> Path:
+    """
+    The folder is called ZIKer. Until version 0.1.0 the application was called ZEROo PDF Agent, so its
+    folder is renamed at the first start. While the old application is open that fails, and this session
+    keeps using the old folder. The answer is remembered, so it cannot change while the application runs.
+    """
+    path, before = root / "ZIKer", root / "ZEROo" / "PDFAgent"
+    if path.exists() or not before.is_dir():
+        return path
+    try:
+        before.rename(path)
+    except OSError:
+        return before
+    try:
+        before.parent.rmdir()  # only when nothing else is in it
+    except OSError:
+        pass
     return path
 
 

@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Master Agent Orchestrator
+ZIKer — Master Agent Orchestrator
 Coordinates intent parsing, plan generation, permission gating, step execution, and verification.
 """
 

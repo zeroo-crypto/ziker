@@ -1,4 +1,4 @@
-// ZEROo Local Document Agent: halaman, alat PDF, agen, log audit, dan status sistem.
+// ZIKer: halaman, alat PDF, agen, log audit, dan status sistem.
 // Menu, bilah bawah, Spotlight, dan pintasan ada di macos.js. Tambahan aplikasi desktop ada di desktop.js.
 // Gerak (enter, leave, flip, swap, dan seterusnya) ada di motion.js. Kodenya dijelaskan di docs/MOTION_SPEC.md.
 
@@ -1331,7 +1331,7 @@ async function clearAuditLog() {
 // --- Status Sistem ---
 async function loadSystemHealth() {
   try {
-    const { privacy, engines, sandbox } = await (await request("/api/system/health")).json();
+    const { app_name, version, privacy, engines, sandbox } = await (await request("/api/system/health")).json();
     const set = (id, text, tone = "") => {
       const el = byId(id), className = `val ${tone}`.trim();
       if (el.className === className && el.textContent === text) return;
@@ -1341,6 +1341,7 @@ async function loadSystemHealth() {
     };
     set("sys-airgap", privacy.air_gap_mode ? "Aktif" : "Tidak aktif", privacy.air_gap_mode ? "ok" : "err");
     set("sys-cloud", privacy.allow_cloud_ai ? "Diizinkan" : "Diblokir", privacy.allow_cloud_ai ? "err" : "");
+    set("sys-app", `${app_name} ${version}`);
     set("sys-pymupdf", `Siap (${engines.pymupdf_version})`, "ok");
     const word = engines.office_conversion.can_convert_office_to_pdf;
     set("sys-office", word ? "Siap (.docx)" : "Tidak tersedia", word ? "ok" : "err");

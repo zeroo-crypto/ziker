@@ -1,5 +1,5 @@
 """
-Test suite for ZEROo Local Document Agent API Endpoints
+Test suite for ZIKer API Endpoints
 """
 
 import io
@@ -30,7 +30,7 @@ def _create_sample_pdf(num_pages: int = 2, text: str = "Sample Page") -> bytes:
 def test_root_endpoint():
     res = client.get("/")
     assert res.status_code == 200
-    assert "ZEROo — Local Document Agent" in res.text or res.json().get("status") == "online"
+    assert "<title>ZIKer</title>" in res.text or res.json().get("status") == "online"
 
 def test_favicon_endpoint():
     res = client.get("/favicon.ico")
@@ -164,12 +164,12 @@ def test_toolbox_metadata_api():
     res = client.post(
         "/api/toolbox/metadata",
         files=files,
-        data={"title": "Custom Title", "author": "ZEROo Agent", "subject": "Testing", "keywords": "test, pdf"}
+        data={"title": "Custom Title", "author": "ZIKer Agent", "subject": "Testing", "keywords": "test, pdf"}
     )
     assert res.status_code == 200
     doc = fitz.open(stream=res.content, filetype="pdf")
     assert doc.metadata["title"] == "Custom Title"
-    assert doc.metadata["author"] == "ZEROo Agent"
+    assert doc.metadata["author"] == "ZIKer Agent"
     doc.close()
 
 def test_toolbox_convert_office_api():

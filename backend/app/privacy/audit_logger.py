@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Zero-Content Audit Logger
+ZIKer — Zero-Content Audit Logger
 """
 
 import json

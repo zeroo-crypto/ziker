@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — FastAPI Main Application
+ZIKer — FastAPI Main Application
 """
 
 from contextlib import asynccontextmanager
@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.api.routes_agent import router as agent_router
@@ -55,8 +55,7 @@ app.include_router(agent_router)
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
-    svg_icon = """<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23121316'/><text x='50%' y='68%' font-size='60' text-anchor='middle' fill='%23e05a47' font-family='monospace' font-weight='bold'>Z</text></svg>"""
-    return Response(content=svg_icon, media_type="image/svg+xml")
+    return FileResponse(static_dir / "icon.svg", media_type="image/svg+xml")
 
 @app.get("/")
 def root():

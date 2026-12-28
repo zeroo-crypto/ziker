@@ -116,11 +116,11 @@ def test_pdf_extract_pages(tmp_path, sample_pdf_3pages):
 def test_pdf_watermark(tmp_path, sample_pdf_3pages):
     engine = PyMuPDFEngine()
     out = tmp_path / "watermarked.pdf"
-    result = engine.add_watermark(sample_pdf_3pages, out, text="CONFIDENTIAL ZEROo")
+    result = engine.add_watermark(sample_pdf_3pages, out, text="CONFIDENTIAL ZIKer")
 
     assert result.success is True
     doc = fitz.open(str(out))
-    assert "CONFIDENTIAL ZEROo" in doc[0].get_text()
+    assert "CONFIDENTIAL ZIKer" in doc[0].get_text()
     doc.close()
 
 def test_pdf_page_numbers(tmp_path, sample_pdf_3pages):
@@ -136,13 +136,13 @@ def test_pdf_page_numbers(tmp_path, sample_pdf_3pages):
 def test_pdf_metadata(tmp_path, sample_pdf_3pages):
     engine = PyMuPDFEngine()
     out = tmp_path / "metadata.pdf"
-    meta = {"title": "ZEROo Blueprint", "author": "ZEROo Core"}
+    meta = {"title": "ZIKer Blueprint", "author": "ZIKer Core"}
     result = engine.manage_metadata(sample_pdf_3pages, out, meta)
 
     assert result.success is True
     doc = fitz.open(str(out))
-    assert doc.metadata["title"] == "ZEROo Blueprint"
-    assert doc.metadata["author"] == "ZEROo Core"
+    assert doc.metadata["title"] == "ZIKer Blueprint"
+    assert doc.metadata["author"] == "ZIKer Core"
     doc.close()
 
 def test_images_to_pdf_and_back(tmp_path, sample_image):

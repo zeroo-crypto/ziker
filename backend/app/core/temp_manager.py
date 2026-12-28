@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Temporary File & Atomic Write Lifecycle Manager
+ZIKer — Temporary File & Atomic Write Lifecycle Manager
 """
 
 import os

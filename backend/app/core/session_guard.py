@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Session Guard (KT4, B1)
+ZIKer — Session Guard (KT4, B1)
 
 The server listens on 127.0.0.1, but any website open in the same browser can send requests there.
 Three checks keep those requests out:

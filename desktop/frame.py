@@ -1,5 +1,5 @@
 """
-ZEROo PDF Agent — Window without the Windows title bar
+ZIKer — Window without the Windows title bar
 
 The window keeps its normal Windows styles, so resizing, Snap, and maximizing stay native.
 Only the title bar is removed, by giving its area to the page (WM_NCCALCSIZE). The left,
@@ -125,7 +125,7 @@ def _grip_proc(hwnd, msg, wparam, lparam):
 
 def _create_grip(parent: int) -> int:
     instance = kernel32.GetModuleHandleW(None)
-    name = "ZEROoTopGrip"
+    name = "ZIKerTopGrip"
     window_class = WNDCLASSW(lpfnWndProc=_grip_proc, hInstance=instance, lpszClassName=name)
     user32.RegisterClassW(ctypes.byref(window_class))
     grip = user32.CreateWindowExW(

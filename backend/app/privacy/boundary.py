@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Network Boundary Guard & Cloud Consent Manager
+ZIKer — Network Boundary Guard & Cloud Consent Manager
 """
 
 import hashlib
@@ -50,7 +50,7 @@ class PrivacyBoundary:
         """
         if settings.AIR_GAP_MODE and not settings.ALLOW_CLOUD_AI:
             raise PrivacyViolationError(
-                "Outbound network request blocked: ZEROo is running in strict AIR_GAP_MODE with ALLOW_CLOUD_AI=False."
+                "Outbound network request blocked: ZIKer is running in strict AIR_GAP_MODE with ALLOW_CLOUD_AI=False."
             )
 
         if not consent_token_id or consent_token_id not in self._active_tokens:

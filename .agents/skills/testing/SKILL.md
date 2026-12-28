@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Automated test suites, sample PDF generators, malformed file fuzzing, and regression validation for ZEROo.
+description: Automated test suites, sample PDF generators, malformed file fuzzing, and regression validation for ZIKer.
 ---
 
 # Testing Skill

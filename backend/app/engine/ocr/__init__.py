@@ -1,3 +1,3 @@
 """
-ZEROo Local Document Agent — OCR Engine Package
+ZIKer — OCR Engine Package
 """

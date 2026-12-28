@@ -14,13 +14,13 @@ ROOT = Path(SPECPATH).parent
 sys.path.insert(0, str(ROOT))
 from backend.app.core.config import settings
 
-NAME = "ZEROo PDF Agent"
+NAME = "ZIKer"
 numbers = tuple(int(n) for n in re.findall(r"\d+", settings.VERSION)[:3]) + (0,)
 version = VSVersionInfo(
     ffi=FixedFileInfo(filevers=numbers, prodvers=numbers),
     kids=[
         StringFileInfo([StringTable("042104B0", [  # Indonesian, Unicode
-            StringStruct("CompanyName", "ZEROo"),
+            StringStruct("CompanyName", NAME),
             StringStruct("FileDescription", NAME),
             StringStruct("FileVersion", settings.VERSION),
             StringStruct("ProductName", NAME),

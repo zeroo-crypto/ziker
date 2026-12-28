@@ -1,4 +1,4 @@
-/* ZEROo Local Document Agent: satu jendela dengan enam halaman (v7). Semua gerak ada di motion.css */
+/* ZIKer: satu jendela dengan enam halaman (v7). Semua gerak ada di motion.css */
 @font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url("fonts/inter-400.woff") format("woff")}
 @font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url("fonts/inter-500.woff") format("woff")}
 @font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url("fonts/inter-600.woff") format("woff")}
@@ -307,7 +307,7 @@ h2{font-size:20px;line-height:1.25;letter-spacing:-.015em}
 .system-grid h4{margin:0 0 -4px;font-size:13px;color:var(--text-muted)}
 .system-grid .form-card+h4{margin-top:24px}
 .system-grid .note{margin-top:12px;font-size:12.5px}
-.status-item .label{flex:none}
+.status-item .label{flex:none}.app-mark{flex:none;width:22px;height:22px}
 .status-item .val{flex:1;min-width:0;text-align:right;font-weight:500;color:var(--text-muted);overflow-wrap:anywhere;white-space:pre-line;user-select:text;transform-origin:100% 50%}
 .status-item .val.ok{color:var(--ok)}.status-item .val.err{color:var(--err)}
 .status-item code.val{font-family:inherit}

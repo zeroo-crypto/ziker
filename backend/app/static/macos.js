@@ -1,4 +1,4 @@
-// ZEROo: bilah judul, menu, bilah bawah, Spotlight, Pusat kontrol, dan pintasan.
+// ZIKer: bilah judul, menu, bilah bawah, Spotlight, Pusat kontrol, dan pintasan.
 // Halaman dan alat diatur oleh app.js. Pembantu $, $$, byId, show, dan prefs berasal dari sana.
 (() => {
   const root = document.documentElement;

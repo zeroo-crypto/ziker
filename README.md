@@ -1,13 +1,15 @@
-# ZEROo PDF Agent
+# ZIKer
 
 Aplikasi Windows untuk mengolah PDF. Semua dokumen diproses di komputer Anda dan tidak ada yang dikirim ke internet.
 
 ## Memasang aplikasi
 
-1. Jalankan `ZEROo-PDF-Agent-<versi>-setup.exe`. Tidak perlu hak administrator dan tidak perlu Python.
-2. Buka **ZEROo PDF Agent** dari Start Menu. Pintasan desktop bisa dipilih saat memasang.
+1. Jalankan `ZIKer-<versi>-setup.exe`. Tidak perlu hak administrator dan tidak perlu Python.
+2. Buka **ZIKer** dari Start Menu. Pintasan desktop bisa dipilih saat memasang.
 
 Perlu Windows 10 versi 1809 atau lebih baru (64-bit) dan Microsoft Edge WebView2 Runtime. WebView2 sudah ada di Windows 11 dan di sebagian besar Windows 10. Jika belum ada, aplikasi memberi tahu saat dibuka.
+
+Sampai versi 0.1.0 aplikasi ini bernama ZEROo PDF Agent. Pemasang ZIKer mencopot versi lama itu, dan pengaturan serta log auditnya tetap dipakai.
 
 ### Peringatan "Windows melindungi PC Anda"
 
@@ -15,7 +17,7 @@ Program ini belum punya tanda tangan digital, jadi SmartScreen atau antivirus bi
 
 ### Mencopot
 
-Buka **Setelan Windows > Aplikasi > Aplikasi terinstal**, lalu copot ZEROo PDF Agent. Anda akan ditanya apakah pengaturan dan log audit ikut dihapus. Dokumen Anda tidak pernah dihapus.
+Buka **Setelan Windows > Aplikasi > Aplikasi terinstal**, lalu copot ZIKer. Anda akan ditanya apakah pengaturan dan log audit ikut dihapus. Dokumen Anda tidak pernah dihapus.
 
 ## Yang bisa dilakukan
 
@@ -38,7 +40,7 @@ Dua program tambahan bersifat pilihan dan tidak ikut terpasang:
 - Server aplikasi hanya menerima sambungan dari komputer ini (`127.0.0.1`), dan setiap permintaan harus membawa token sesi.
 - Log audit mencatat waktu, nama alat, durasi, dan status. Isi dokumen tidak dicatat.
 - Agen meminta persetujuan sebelum memindahkan atau menghapus berkas, dan tidak pernah menimpa berkas yang sudah ada. Berkas yang dihapus masuk ke Recycle Bin.
-- Pengaturan, log, dan berkas sementara aplikasi ada di `%LOCALAPPDATA%\ZEROo\PDFAgent\`.
+- Pengaturan, log, dan berkas sementara aplikasi ada di `%LOCALAPPDATA%\ZIKer\`.
 
 ## Untuk pengembang
 

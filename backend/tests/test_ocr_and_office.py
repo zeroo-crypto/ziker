@@ -30,7 +30,7 @@ def sample_image_ocr(tmp_path) -> Path:
 def sample_docx(tmp_path) -> Path:
     doc_path = tmp_path / "sample_doc.docx"
     doc = docx.Document()
-    doc.add_heading("ZEROo Local Document Agent", level=1)
+    doc.add_heading("ZIKer", level=1)
     doc.add_paragraph("This is an offline document processing verification paragraph.")
     doc.save(str(doc_path))
     return doc_path
@@ -71,7 +71,7 @@ def test_office_converter_status():
 def test_office_extract_docx_text(sample_docx):
     converter = OfficeConverter()
     text = converter.extract_docx_text(sample_docx)
-    assert "ZEROo Local Document Agent" in text
+    assert "ZIKer" in text
     assert "offline document processing verification" in text
 
 def test_other_programs_open_no_console(tmp_path, sample_image_ocr, sample_docx, monkeypatch):

@@ -1,4 +1,4 @@
-// ZEROo: pembantu gerak. Kode L1, W1, dan seterusnya dijelaskan di docs/MOTION_SPEC.md.
+// ZIKer: pembantu gerak. Kode L1, W1, dan seterusnya dijelaskan di docs/MOTION_SPEC.md.
 // Dimuat sebelum app.js. Durasi dan kurva hanya ada di motion.css, dan dibaca dari sana.
 //
 // Tampilan boleh menyusul, keadaan tidak: kelas "hidden" dipasang saat itu juga, sedangkan "leaving"

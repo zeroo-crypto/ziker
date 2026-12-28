@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Base Tool Interface & Models
+ZIKer — Base Tool Interface & Models
 """
 
 import subprocess

@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Uploaded Files (B1, B2)
+ZIKer — Uploaded Files (B1, B2)
 
 The name sent with an upload is only shown to the user. On disk every file gets a name made by the server.
 """

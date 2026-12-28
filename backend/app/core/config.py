@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Application Configuration
+ZIKer — Application Configuration
 """
 
 from pathlib import Path
@@ -8,8 +8,8 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
-    APP_NAME: str = "ZEROo Local Document Agent"
-    VERSION: str = "0.1.0"
+    APP_NAME: str = "ZIKer"
+    VERSION: str = "0.2.0"
     DEBUG: bool = False
 
     # Privacy & Network Invariants

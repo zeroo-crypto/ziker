@@ -83,7 +83,7 @@
 
 ---
 
-### ADR-010: Application Data in `%LOCALAPPDATA%\ZEROo\PDFAgent\` (KT5)
+### ADR-010: Application Data in `%LOCALAPPDATA%\ZIKer\` (KT5, renamed by ADR-012)
 * **Status:** ACCEPTED (26 December 2026)
 * **Context:** The installation folder is often read-only, and logs must not be mixed with source code.
 * **Decision:** Settings, the audit log, and temporary files of the desktop application are stored there (`desktop/paths.py`).
@@ -98,6 +98,14 @@
 * **Consequences:** Running an instruction again adds files instead of refreshing them, and "all PDF files in this folder" includes earlier results; the plan lists the files before it runs. Names are chosen when a step starts, so a file that another program creates during that step is not noticed.
 
 ---
+### ADR-012: The Application Is Called ZIKer
+* **Status:** ACCEPTED (28 December 2026)
+* **Context:** The user chose a new name for the application, which was called ZEROo PDF Agent.
+* **Decision:** Everything the user sees says **ZIKer**. The command `pdf agent` keeps working. Internal keys keep their old spelling (`X-ZEROO-Token`, `zeroo-*` in localStorage, `zeroo_audit.jsonl` and `.zeroo_tmp` in the project folder), because a new spelling would only lose stored preferences.
+* **Consequences:** `%LOCALAPPDATA%\ZEROo\PDFAgent` is renamed to `%LOCALAPPDATA%\ZIKer` at the first start. The installer has a new AppId and removes the old program first, without its data.
+
+---
+
 ## 2. OPEN DECISIONS (Marked for Explicit Clarification / Evaluation)
 
 ### [OPEN DECISION 01] Desktop Wrapper vs. Local Browser Workstation

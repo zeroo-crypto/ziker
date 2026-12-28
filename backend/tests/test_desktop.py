@@ -93,14 +93,14 @@ def test_window_is_never_smaller_than_the_minimum():
 
 
 def test_only_the_first_instance_is_first():
-    name = f"Local\\ZEROo.Test.{uuid.uuid4().hex}"
+    name = f"Local\\ZIKer.Test.{uuid.uuid4().hex}"
     first = desktop_main.SingleInstance(name)
     second = desktop_main.SingleInstance(name)
     assert first.is_first and not second.is_first
 
 
 def test_a_closed_window_no_longer_counts_as_open():
-    name = f"Local\\ZEROo.Test.{uuid.uuid4().hex}"
+    name = f"Local\\ZIKer.Test.{uuid.uuid4().hex}"
     first = desktop_main.SingleInstance(name)
     called = threading.Event()
     first.on_call(called.set)
@@ -283,7 +283,7 @@ def test_missing_webview2_is_explained_instead_of_closing_silently(monkeypatch):
 
 def test_installer_can_see_that_the_application_is_open():
     installer = (ROOT / "packaging/installer.iss").read_text(encoding="utf-8-sig")
-    assert re.search(r"^AppMutex=(.+)$", installer, re.M)[1].strip() == desktop_main.APP_MUTEX
+    assert desktop_main.APP_MUTEX in re.search(r"^AppMutex=(.+)$", installer, re.M)[1].strip().split(",")
     desktop_main.announce_to_installer()
     handle = desktop_main.kernel32.OpenMutexW(0x00100000, False, desktop_main.APP_MUTEX)  # SYNCHRONIZE
     assert handle
@@ -307,3 +307,45 @@ def test_webview2_itself_cannot_reach_the_internet(monkeypatch):
     arguments = desktop_main.os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
     assert '--host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"' in arguments
     assert arguments.endswith("--milik-pengguna")
+
+
+# --- U2: the new name keeps the old settings ---
+
+@pytest.fixture
+def local_app_data(tmp_path, monkeypatch):
+    monkeypatch.delenv("PDF_AGENT_DATA_DIR", raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    return tmp_path
+
+
+def test_settings_and_log_of_the_old_name_are_taken_over(local_app_data):
+    old = local_app_data / "ZEROo" / "PDFAgent"
+    old.mkdir(parents=True)
+    (old / "settings.json").write_text('{"theme": "dark"}', encoding="utf-8")
+    (old / "audit.jsonl").write_text("{}\n", encoding="utf-8")
+    assert paths.load_settings() == {"theme": "dark"}
+    assert paths.data_dir() == local_app_data / "ZIKer"
+    assert (paths.data_dir() / "audit.jsonl").exists() and not (local_app_data / "ZEROo").exists()
+
+
+def test_old_folder_never_replaces_the_new_one(local_app_data):
+    for folder, theme in (("ZIKer", "light"), ("ZEROo/PDFAgent", "dark")):
+        (local_app_data / folder).mkdir(parents=True)
+        (local_app_data / folder / "settings.json").write_text(f'{{"theme": "{theme}"}}', encoding="utf-8")
+    assert paths.load_settings() == {"theme": "light"}
+    assert (local_app_data / "ZEROo" / "PDFAgent" / "settings.json").exists()
+
+
+def test_old_folder_in_use_is_still_read(local_app_data):
+    old = local_app_data / "ZEROo" / "PDFAgent"
+    old.mkdir(parents=True)
+    (old / "settings.json").write_text('{"theme": "dark"}', encoding="utf-8")
+    with open(old / "settings.json", encoding="utf-8"):  # Windows does not rename a folder with an open file
+        assert paths.data_dir() == old and paths.load_settings() == {"theme": "dark"}
+    assert paths.data_dir() == old  # the same answer until the application starts again
+
+
+def test_the_old_name_is_only_used_to_find_the_old_version():
+    for name in ("backend/app/static/index.html", "backend/app/static/app.js", "backend/app/static/macos.js", "desktop/bridge.py", "packaging/pdf-agent.spec", "packaging/build.ps1"):
+        assert not re.search(r"ZEROo\b", (ROOT / name).read_text(encoding="utf-8")), name
+    assert desktop_main.TITLE == "ZIKer"

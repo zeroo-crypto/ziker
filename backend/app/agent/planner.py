@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Execution Plan Generator & DAG Validator
+ZIKer — Execution Plan Generator & DAG Validator
 """
 
 import re

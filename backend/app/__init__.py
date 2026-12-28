@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Core Application Package
+ZIKer — Core Application Package
 """
 
 __version__ = "0.1.0"

@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Natural Language Intent Parser & Slot Extractor
+ZIKer — Natural Language Intent Parser & Slot Extractor
 Supports Indonesian & English intents with zero-token offline deterministic parsing.
 """
 

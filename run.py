@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Application Launcher
+ZIKer — Application Launcher
 Starts the local air-gapped web workstation and opens your browser.
 """
 
@@ -63,7 +63,7 @@ def open_browser_when_ready(url: str, host: str, port: int):
     webbrowser.open(url)
 
 def main():
-    parser = argparse.ArgumentParser(description="ZEROo Local Document Agent Launcher")
+    parser = argparse.ArgumentParser(description="ZIKer Launcher")
     parser.add_argument("command", nargs="*", default=["agent"], help="Subcommand (e.g. agent, test, restart)")
     parser.add_argument("--port", type=int, default=8765, help="Port to bind (default: 8765)")
     parser.add_argument("--restart", action="store_true", help="Force restart if port is already in use")
@@ -94,15 +94,15 @@ def main():
         try:
             # The page answers without the session token that /api/* needs.
             page = urllib.request.urlopen(f"http://{host}:{port}/", timeout=1.5).read().decode("utf-8", "replace")
-            if "ZEROo — Local Document Agent" in page:
+            if '<meta name="zeroo-token"' in page:  # also a server started before the name changed
                 console.print(Panel.fit(
-                    "[bold green]ZEROo Local Document Agent sudah aktif berjalan![/bold green]\n\n"
+                    "[bold green]ZIKer sudah aktif berjalan![/bold green]\n\n"
                     f"• Alamat UI: [bold yellow]{url}[/bold yellow]\n"
                     f"• Status: [green]Online (Air-Gap Guard Aktif)[/green]\n\n"
                     "[dim]Membuka antarmuka di browser sekarang...[/dim]\n\n"
                     "[bold yellow]Tips:[/bold yellow] Jika ingin memulai ulang server secara segar, jalankan:\n"
                     "  [bold cyan]pdf restart[/bold cyan] atau [bold cyan]python run.py restart[/bold cyan]",
-                    title="[bold green]ZEROo Workstation[/bold green]",
+                    title="[bold green]ZIKer[/bold green]",
                     border_style="green"
                 ))
                 if not args.no_browser:
@@ -112,12 +112,12 @@ def main():
             pass
 
     console.print(Panel.fit(
-        "[bold cyan]ZEROo Local Document Agent[/bold cyan]\n"
+        "[bold cyan]ZIKer[/bold cyan]\n"
         "[dim]Privacy-First, Local-First, AI-Agent-Driven Document Processing[/dim]\n\n"
         f"• Status: [bold green]Online (Air-Gap Active)[/bold green]\n"
         f"• Local UI: [bold yellow]{url}[/bold yellow]\n"
         f"• Network Guard: [green]Outbound Cloud Blocked by Default[/green]",
-        title="[bold green]ZEROo Workstation[/bold green]",
+        title="[bold green]ZIKer[/bold green]",
         border_style="cyan"
     ))
 

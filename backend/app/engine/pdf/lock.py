@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — One PDF operation at a time
+ZIKer — One PDF operation at a time
 
 Requests run in several threads so the application keeps answering (B14), but PyMuPDF is not thread-safe.
 """

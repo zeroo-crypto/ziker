@@ -6,7 +6,7 @@ description: Sandboxed local filesystem operations, directory listing, regex/siz
 # File Management Skill
 
 ## Overview
-Provides safe, constrained filesystem tools for the ZEROo agent. Arbitrary shell access or unvetted filesystem path traversal is strictly prohibited.
+Provides safe, constrained filesystem tools for the ZIKer agent. Arbitrary shell access or unvetted filesystem path traversal is strictly prohibited.
 
 ## Guidelines
 * **Path Boundaries:** Validate all target paths against the user-designated directory roots.

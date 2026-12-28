@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="zeroo-token" content="">
-  <title>ZEROo — Local Document Agent</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23e8402a'/><path d='M7 7h10L7.5 17H17' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <title>ZIKer</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
   <link rel="stylesheet" href="/static/styles.css?v=8.1">
   <link rel="stylesheet" href="/static/motion.css?v=8.1">
   <script>
@@ -338,7 +338,7 @@
       <h4>Batas akses folder</h4>
       <div class="form-card"><div class="status-item"><span class="tile sm" style="--a:#5fdcd6;--b:#0d9fb0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg></span><span class="label">Folder kerja</span><code id="sys-workspace" class="val skeleton"></code></div><div class="status-item"><span class="tile sm" style="--a:#d08cff;--b:#9438e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8-7 10c-4-2-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="label">Folder yang diizinkan</span><div id="sys-allowed-roots" class="val skeleton"></div></div></div></div>
       <div><h4>Mesin pemroses</h4>
-      <div class="form-card"><div class="status-item"><span class="tile sm" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4"/></svg></span><span class="label">PyMuPDF</span><span id="sys-pymupdf" class="val skeleton"></span></div><div class="status-item"><span class="tile sm" style="--a:#ffbe55;--b:#f77f00"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M8 11.5l4 4 4-4 M5 20h14"/></svg></span><span class="label">Konverter Word</span><span id="sys-office" class="val skeleton"></span></div><div class="status-item"><span class="tile sm" style="--a:#8d8bff;--b:#5145e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z"/><path d="M15.5 15.5l4.5 4.5"/></svg></span><span class="label">OCR lokal (Tesseract)</span><span id="sys-ocr" class="val skeleton"></span></div></div>
+      <div class="form-card"><div class="status-item"><img class="app-mark" src="/static/icon.svg" alt=""><span class="label">Aplikasi</span><span id="sys-app" class="val skeleton"></span></div><div class="status-item"><span class="tile sm" style="--a:#4aa8ff;--b:#0a6cf5"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4"/></svg></span><span class="label">PyMuPDF</span><span id="sys-pymupdf" class="val skeleton"></span></div><div class="status-item"><span class="tile sm" style="--a:#ffbe55;--b:#f77f00"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M8 11.5l4 4 4-4 M5 20h14"/></svg></span><span class="label">Konverter Word</span><span id="sys-office" class="val skeleton"></span></div><div class="status-item"><span class="tile sm" style="--a:#8d8bff;--b:#5145e0"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z"/><path d="M15.5 15.5l4.5 4.5"/></svg></span><span class="label">OCR lokal (Tesseract)</span><span id="sys-ocr" class="val skeleton"></span></div></div>
       <p id="sys-ocr-note" class="note hidden">OCR Lokal hanya bisa memproses PDF yang sudah berisi teks sampai Tesseract dipasang. Alat lain tidak terpengaruh.</p></div>
     </div>
     <div id="system-error" class="empty hidden"><h3>Status tidak bisa dimuat.</h3><p></p><button type="button" class="btn btn-secondary" data-retry="system">Coba lagi</button></div>

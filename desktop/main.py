@@ -1,5 +1,5 @@
 """
-ZEROo PDF Agent — Entry point of the desktop application
+ZIKer — Entry point of the desktop application
 
 Run from the project folder: python -m desktop.main
 """
@@ -24,15 +24,15 @@ from desktop import frame, paths
 from desktop.bridge import PREFERENCES, Bridge
 from desktop.server import HoldResults, LocalServer, ResultStore
 
-TITLE = "ZEROo PDF Agent"
+TITLE = "ZIKer"
 MIN_SIZE = (960, 640)
 DEFAULT_SIZE = (1280, 800)
 BACKGROUND = {"light": "#f1f3f8", "dark": "#2a2b31"}  # --bar in styles.css, so no white screen appears first
 FADE_OUT = 0.16  # seconds; a little longer than --m-quick in motion.css (L2)
 CLOSE_WHILE_BUSY = "Proses masih berjalan. Tutup dan batalkan?"
 NO_WEBVIEW2 = (
-    "PDF Agent memerlukan Microsoft Edge WebView2 Runtime, yang belum ada di komputer ini.\n\n"
-    "Unduh \"Evergreen WebView2 Runtime\" dari situs resmi Microsoft dan pasang, lalu buka lagi PDF Agent."
+    "ZIKer memerlukan Microsoft Edge WebView2 Runtime, yang belum ada di komputer ini.\n\n"
+    "Unduh \"Evergreen WebView2 Runtime\" dari situs resmi Microsoft dan pasang, lalu buka lagi ZIKer."
 )
 # WebView2 contacts Microsoft and a DNS service by itself. With these it finds no address except this device.
 OFFLINE = (
@@ -40,7 +40,7 @@ OFFLINE = (
     "--disable-background-networking --disable-component-update"
 )
 WEBVIEW2_ARGUMENTS = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
-APP_MUTEX = "ZEROo.PDFAgent"  # the same name as AppMutex in packaging/installer.iss
+APP_MUTEX = "ZIKer.App"  # the same name as AppMutex in packaging/installer.iss
 
 ERROR_ALREADY_EXISTS = 183
 ASFW_ANY = -1
@@ -67,7 +67,7 @@ user32.SetForegroundWindow.argtypes = [wintypes.HWND]
 class SingleInstance:
     """A named Windows event: the first process owns it, later ones use it to call the first."""
 
-    def __init__(self, name: str = "Local\\ZEROo.PDFAgent.Show"):
+    def __init__(self, name: str = "Local\\ZIKer.Show"):
         self._event = kernel32.CreateEventW(None, False, False, name)
         self.is_first = ctypes.get_last_error() != ERROR_ALREADY_EXISTS
         self._released = False

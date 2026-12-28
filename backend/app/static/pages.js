@@ -1,4 +1,4 @@
-// ZEROo: gambar kecil setiap halaman untuk Hapus, Ekstrak, dan Susun Ulang (P16 sampai P20).
+// ZIKer: gambar kecil setiap halaman untuk Hapus, Ekstrak, dan Susun Ulang (P16 sampai P20).
 // Kolom nomor tetap menjadi sumbernya: gambar menulis ke kolom, dan kolom yang diketik mengubah gambar.
 // Gambarnya diminta sedikit demi sedikit saat terlihat, jadi dokumen 1.000 halaman tetap ringan.
 

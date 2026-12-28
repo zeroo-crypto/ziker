@@ -1,3 +1,3 @@
 """
-ZEROo Local Document Agent — Office Converter Package
+ZIKer — Office Converter Package
 """

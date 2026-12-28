@@ -1,4 +1,4 @@
-// ZEROo: tambahan khusus aplikasi desktop (tombol jendela, dialog Windows, pilihan yang diingat).
+// ZIKer: tambahan khusus aplikasi desktop (tombol jendela, dialog Windows, pilihan yang diingat).
 // Tidak melakukan apa pun di versi web.
 (() => {
   if (!inApp) return;

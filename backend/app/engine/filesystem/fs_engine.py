@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Sandboxed & Controlled File System Engine
+ZIKer — Sandboxed & Controlled File System Engine
 """
 
 import os

@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Path Sanitizer & Sandbox Security Guard
+ZIKer — Path Sanitizer & Sandbox Security Guard
 """
 
 import os

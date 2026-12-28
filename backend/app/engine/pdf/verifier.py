@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — PDF Deterministic Verifier
+ZIKer — PDF Deterministic Verifier
 """
 
 import os

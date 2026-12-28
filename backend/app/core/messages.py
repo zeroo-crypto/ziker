@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — What the user reads for each error code (B12)
+ZIKer — What the user reads for each error code (B12)
 
 `reason` is short and never names a file, so it is safe in the audit log page (ADR-004).
 `text` says what is wrong and what to do about it.

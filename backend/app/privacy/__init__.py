@@ -1,3 +1,3 @@
 """
-ZEROo Local Document Agent — Privacy & Audit System
+ZIKer — Privacy & Audit System
 """

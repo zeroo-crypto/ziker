@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — File extensions each kind of tool accepts
+ZIKer — File extensions each kind of tool accepts
 """
 
 PDF = frozenset({".pdf"})

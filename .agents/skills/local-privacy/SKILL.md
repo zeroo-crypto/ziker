@@ -6,7 +6,7 @@ description: Enforces privacy boundaries, air-gapped local execution, zero-conte
 # Local Privacy Skill
 
 ## Overview
-Ensures that all operations inside ZEROo Local Document Agent respect the core tenet: **Local by Default**.
+Ensures that all operations inside ZIKer respect the core tenet: **Local by Default**.
 
 ## Guidelines
 * **Zero Egress:** Monitor and restrict outbound network connections during offline operations.

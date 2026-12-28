@@ -62,7 +62,8 @@ def test_launcher_restarts_server(launched, words):
 
 
 @pytest.mark.parametrize("page,expected", [
-    ("<title>ZEROo — Local Document Agent</title>", ["open"]),
+    ('<meta name="zeroo-token" content="x"><title>ZIKer</title>', ["open"]),
+    ('<meta name="zeroo-token" content="x"><title>ZEROo — Local Document Agent</title>', ["open"]),  # before U2
     ("<title>Program lain</title>", ["serve"]),
 ])
 def test_launcher_recognizes_its_running_server_without_a_token(launched, monkeypatch, page, expected):

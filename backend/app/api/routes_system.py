@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — System & Status Endpoints
+ZIKer — System & Status Endpoints
 """
 
 from pathlib import Path

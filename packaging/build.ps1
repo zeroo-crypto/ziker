@@ -35,6 +35,6 @@ try {
     Pop-Location
 }
 
-$setup = "ZEROo-PDF-Agent-$version-setup.exe"
-"Aplikasi: dist\ZEROo PDF Agent ($(Get-Size (Get-ChildItem "$root\dist\ZEROo PDF Agent" -Recurse -File)))"
+$setup = "ZIKer-$version-setup.exe"
+"Aplikasi: dist\ZIKer ($(Get-Size (Get-ChildItem "$root\dist\ZIKer" -Recurse -File)))"
 "Pemasang: dist\$setup ($(Get-Size (Get-Item "$root\dist\$setup")))"

@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Local Optical Character Recognition (OCR) Engine
+ZIKer — Local Optical Character Recognition (OCR) Engine
 """
 
 import os

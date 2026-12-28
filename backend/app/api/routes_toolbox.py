@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Direct Document Toolbox Endpoints
+ZIKer — Direct Document Toolbox Endpoints
 Provides direct iLovePDF-style operations running 100% locally.
 
 The routes are plain functions, so FastAPI runs them in worker threads and the application keeps

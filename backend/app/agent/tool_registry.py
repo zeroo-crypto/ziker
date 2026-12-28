@@ -1,5 +1,5 @@
 """
-ZEROo Local Document Agent — Deterministic Tool Registry & Schema Dispatcher
+ZIKer — Deterministic Tool Registry & Schema Dispatcher
 """
 
 from pathlib import Path

@@ -1,4 +1,4 @@
 @echo off
-title ZEROo Local Document Agent
+title ZIKer
 cd /d "%~dp0"
 python run.py agent %*

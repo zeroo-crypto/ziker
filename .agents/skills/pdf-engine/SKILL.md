@@ -6,7 +6,7 @@ description: Deterministic local PDF manipulation using PyMuPDF (fitz) and pypdf
 # PDF Engine Skill
 
 ## Overview
-This skill governs all deterministic manipulations of PDF documents in the ZEROo ecosystem. It strictly forbids direct binary hacking or ad-hoc string alterations.
+This skill governs all deterministic manipulations of PDF documents in ZIKer. It strictly forbids direct binary hacking or ad-hoc string alterations.
 
 ## Tool Contracts
 1. **Merge:** Combines multiple source PDFs in the exact order requested. Post-condition: output page count equals the sum of input page counts.

@@ -1,5 +1,5 @@
 """
-ZEROo PDF Agent — Local server on a random port, and storage for finished results
+ZIKer — Local server on a random port, and storage for finished results
 
 The session token (KT4) is checked by backend.app.core.session_guard inside the wrapped application.
 """
