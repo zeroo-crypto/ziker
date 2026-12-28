@@ -349,3 +349,16 @@ def test_the_old_name_is_only_used_to_find_the_old_version():
     for name in ("backend/app/static/index.html", "backend/app/static/app.js", "backend/app/static/macos.js", "desktop/bridge.py", "packaging/pdf-agent.spec", "packaging/build.ps1"):
         assert not re.search(r"ZEROo\b", (ROOT / name).read_text(encoding="utf-8")), name
     assert desktop_main.TITLE == "ZIKer"
+
+
+def test_installer_replaces_the_old_name_but_keeps_its_data():
+    installer = (ROOT / "packaging/installer.iss").read_text(encoding="utf-8-sig")
+    assert "7B0C4D2E-5B7E-4C1B-9C55-2F0F6A3D81E4" in installer and "7B0C4D2E" not in re.search(r"^AppId=.*$", installer, re.M)[0]
+    assert "/VERYSILENT" in installer  # a silent uninstall never deletes the data (R14)
+    assert "ZEROo.PDFAgent" in re.search(r"^AppMutex=(.+)$", installer, re.M)[1]
+
+
+def test_results_for_word_and_excel_have_their_own_type_in_the_save_dialog():
+    from desktop.bridge import FILE_TYPES
+
+    assert {".pdf", ".zip", ".docx", ".xlsx"} <= set(FILE_TYPES)

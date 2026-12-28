@@ -47,6 +47,7 @@ Source: "..\dist\{#Name}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversi
 [Icons]
 Name: "{autoprograms}\{#Name}"; Filename: "{app}\{#Name}.exe"
 Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; Tasks: desktopicon
+Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; Check: KeepsOldIcon
 
 [Run]
 Filename: "{app}\{#Name}.exe"; Description: "Buka {#Name}"; Flags: nowait postinstall skipifsilent
@@ -56,10 +57,19 @@ Filename: "{app}\{#Name}.exe"; Description: "Buka {#Name}"; Flags: nowait postin
 const
   OldKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7B0C4D2E-5B7E-4C1B-9C55-2F0F6A3D81E4}_is1';
 
-procedure InitializeWizard;
+var
+  HadOldIcon: Boolean;
+
+{ Whoever had the old shortcut on the desktop gets the new one. Read here, before the old program is removed. }
+function InitializeSetup: Boolean;
 begin
-  if FileExists(ExpandConstant('{autodesktop}\ZEROo PDF Agent.lnk')) then
-    WizardSelectTasks('desktopicon');
+  HadOldIcon := FileExists(ExpandConstant('{autodesktop}\ZEROo PDF Agent.lnk'));
+  Result := True;
+end;
+
+function KeepsOldIcon: Boolean;
+begin
+  Result := HadOldIcon and not WizardIsTaskSelected('desktopicon');
 end;
 
 { Removes the program under its old name. Its settings and log stay; ZIKer takes them over at the first start. }
@@ -69,9 +79,11 @@ var
   Code, Turn: Integer;
 begin
   Result := '';
-  if not RegQueryStringValue(HKCU, OldKey, 'UninstallString', Uninstaller) then
-    Exit;
-  Uninstaller := RemoveQuotes(Uninstaller);
+  { Without the entry in the registry, the old program can still stand in its usual folder. }
+  if RegQueryStringValue(HKCU, OldKey, 'UninstallString', Uninstaller) then
+    Uninstaller := RemoveQuotes(Uninstaller)
+  else
+    Uninstaller := ExpandConstant('{autopf}\ZEROo PDF Agent\unins000.exe');
   if not FileExists(Uninstaller) then
     Exit;
   Exec(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code);
@@ -79,7 +91,7 @@ begin
   for Turn := 1 to 120 do
     if RegKeyExists(HKCU, OldKey) or FileExists(Uninstaller) then
       Sleep(500);
-  if RegKeyExists(HKCU, OldKey) then
+  if FileExists(Uninstaller) then
     Result := 'ZEROo PDF Agent, versi lama aplikasi ini, belum bisa dicopot. Tutup aplikasinya, lalu jalankan pemasang ini lagi.';
 end;
 

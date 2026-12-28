@@ -376,8 +376,12 @@ function makeBox(sheet, at, { name, change = () => {}, remove = null, ratio = nu
   /** Latar yang terang menjadi tembus pandang, supaya kertas fotonya tidak ikut. */
   function dropPaper(pixels) {
     const { data } = pixels;
-    let paper = 0;
-    for (let i = 0; i < data.length; i += 4 * 97) paper = Math.max(paper, (data[i] + data[i + 1] + data[i + 2]) / 3);
+    let paper = 0, clear = 0, seen = 0;
+    for (let i = 0; i < data.length; i += 4 * 97, seen++) {
+      if (data[i + 3] < 128) clear++;
+      else paper = Math.max(paper, (data[i] + data[i + 1] + data[i + 2]) / 3);
+    }
+    if (clear > seen * .02 || paper < 128) return; // latarnya sudah tembus pandang, atau memang tidak ada kertasnya
     const light = paper * .82, dark = paper * .55;
     for (let i = 0; i < data.length; i += 4) {
       const now = (data[i] + data[i + 1] + data[i + 2]) / 3;
@@ -419,8 +423,9 @@ function makeBox(sheet, at, { name, change = () => {}, remove = null, ratio = nu
     if (mine !== turn) return; // sudah digambar lagi
     if (signature) URL.revokeObjectURL(signature.url);
     signature = blob ? { file: new File([blob], "tanda-tangan.png", { type: "image/png" }), url: URL.createObjectURL(blob), ratio: cut.width / cut.height } : null;
-    fadeTo(byId("btn-clear-sign-pad"), Boolean(signature));
+    fadeTo(byId("btn-clear-sign-pad"), Boolean(signature || photo));
     place(true);
+    if (photo && !signature) complain("sign-pad", "Tidak ada goresan di gambar itu. Pilih gambar lain.");
   }
 
   function tell() {
