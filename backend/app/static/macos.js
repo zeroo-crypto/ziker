@@ -24,24 +24,40 @@
   toggle(byId("btn-toggle-layout"), "layout", ["icons", "list"], false, setLayout);
   toggle(byId("btn-toggle-dock"), "dock_magnify", ["on", "off"], true, on => { magnify = on; });
 
-  // Pengaturan Windows selalu menang: kalau "Efek animasi" dimatikan di sana, ubin ini hanya memberi tahu.
+  // L6: gerak mengikuti "Efek animasi" di Windows, kecuali pengguna memilih sendiri di sini.
+  const MOTIONS = { system: "Ikuti Windows", full: "Penuh", reduced: "Dikurangi" };
   const btnMotion = byId("btn-toggle-motion");
-  toggle(btnMotion, "motion", ["reduced", "full"], false, reduceMotion);
-  function followSystem() {
-    btnMotion.disabled = systemMotion.matches;
-    if (systemMotion.matches) $(".cc-state", btnMotion).textContent = "Mengikuti Windows";
-    else $(".cc-state", btnMotion).textContent = btnMotion.classList.contains("on") ? "Nyala" : "Mati";
+  function chooseMotion(choice) {
+    setMotion(choice);
+    btnMotion.classList.toggle("on", !reduced());
+    swap($(".cc-state", btnMotion), choice === "system" && reduced() ? "Windows: mati" : MOTIONS[choice]);
   }
-  systemMotion.addEventListener("change", followSystem);
-  followSystem();
+  const askedMotion = prefs.get("motion");
+  chooseMotion(askedMotion in MOTIONS ? askedMotion : "system");
+  const saveMotion = choice => { chooseMotion(choice); prefs.set("motion", choice); };
+  btnMotion.addEventListener("click", () => {
+    const order = Object.keys(MOTIONS);
+    saveMotion(order[(order.indexOf(motionChoice) + 1) % order.length]);
+  });
+  systemMotion.addEventListener("change", () => chooseMotion(motionChoice));
+  // Sekali saja: tanpa ini, aplikasi terasa kaku dan tidak ada yang menjelaskan sebabnya.
+  if (!askedMotion && reduced()) addEventListener("load", () => setTimeout(() => {
+    if (motionChoice !== "system") return;
+    prefs.set("motion", "system");
+    showToast("Efek animasi di Windows mati, jadi aplikasi ikut mengurangi gerak. Pilihan ini ada juga di Pusat kontrol.", "info", "Animasi dikurangi",
+      { label: "Nyalakan animasi", run: () => saveMotion("full") });
+  }, 900));
 
   const cc = byId("control-center");
   const btnCc = byId("btn-cc");
   const setCc = on => {
     if (on === isOpen(cc)) return;
     btnCc.setAttribute("aria-expanded", String(on));
-    if (on) appear(cc, { transform: "translateY(-10px) scale(.96)" }, { time: "slide", ease: "spring" }); // M7
-    else vanish(cc, { transform: "translateY(-6px)" }); // M8
+    if (on) { // M7
+      appear(cc, { transform: "translateY(-12px) scale(.8)" }, { time: "window", ease: "spring" });
+      cascade($$(".cc-tile", cc), { transform: "translateY(-14px)" }, { ease: "spring" });
+    }
+    else vanish(cc, { transform: "translateY(-8px) scale(.92)" }); // M8
   };
   btnCc.addEventListener("click", () => setCc(!isOpen(cc)));
 
@@ -53,12 +69,13 @@
     dock.classList.add("following");
     icons.map(item => item.getBoundingClientRect()).forEach((box, i) => {
       const distance = (e.clientX - box.left - box.width / 2) / 70;
-      icons[i].style.setProperty("--s", (1 + .18 * Math.exp(-(distance ** 2))).toFixed(3));
+      icons[i].style.setProperty("--s", (1 + .22 * Math.exp(-(distance ** 2))).toFixed(3));
+      icons[i].style.setProperty("--x", `${(-10 * distance * Math.exp(-(distance ** 2) / 2)).toFixed(1)}px`); // yang lain menyingkir
     });
   }));
   dock.addEventListener("pointerleave", () => {
     dock.classList.remove("following");
-    icons.forEach(item => item.style.removeProperty("--s"));
+    icons.forEach(item => { item.style.removeProperty("--s"); item.style.removeProperty("--x"); });
   });
 
   // --- Menu ---
@@ -162,7 +179,7 @@
       renderSpot();
       spot.classList.remove("hidden");
       settle(spot);
-      enter(spotBox, { transform: "translateY(-8px) scale(.96)" }, { ease: "spring" }); // N1
+      enter(spotBox, { transform: "translateY(-16px) scale(.9)" }, { ease: "spring" }); // N1
       select(0, true);
     }
     spotInput.focus();
@@ -247,7 +264,7 @@
     swallow = performance.now();
     if (next && x > width * SWIPE_FAR) return showPage(next, null, true);
     moving.forEach(el => enter(el));
-    if (peek) leave(peek, { transform: `translateX(${100 * side}%)`, opacity: 1 }, { time: "base", ease: "out" }).then(() => peek.classList.remove("peek"));
+    if (peek) leave(peek, { transform: `translateX(${width * side}px)`, opacity: 1 }, { time: "slide", ease: "glide" }).then(() => peek.classList.remove("peek"));
   }
   let rest = 0;
   main.addEventListener("wheel", e => {

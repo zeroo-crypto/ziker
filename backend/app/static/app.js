@@ -150,7 +150,7 @@ function letDrag(toast) {
 function openDialog(modal, firstFocus) {
   const before = document.activeElement, box = $(".modal-box", modal);
   appear(modal, {}, { time: "slide" });
-  enter(box, { transform: "scale(.92)" }, { time: "slide", ease: "spring" });
+  enter(box, { transform: "translateY(18px) scale(.88)" }, { time: "window", ease: "spring" });
   const behind = $$(".app-main,.dock,.menu,#btn-cc"); // tombol jendela tetap bisa ditekan
   const stay = e => { // fokus berputar di dalam dialog
     if (e.key !== "Tab") return;
@@ -163,7 +163,7 @@ function openDialog(modal, firstFocus) {
   firstFocus.focus();
   return () => {
     document.removeEventListener("keydown", stay);
-    leave(box, { transform: "scale(.97)" });
+    leave(box, { transform: "translateY(8px) scale(.94)" });
     vanish(modal);
     behind.forEach(el => { el.inert = false; });
     before?.focus?.();
@@ -311,37 +311,40 @@ function showPage(next, nextTool = null, pushed = false) {
   if (side) bounce($(".app", icon));
 
   const old = $(".tab-content.active"), section = sectionOf(page);
-  const arriving = section !== old, time = pushed ? "base" : "window";
+  const arriving = section !== old, time = pushed ? "slide" : "window";
   if (arriving) {
-    if (old) leave(old, pushed ? { transform: `translateX(${-100 * side}%)`, opacity: 1 } : { transform: `translateX(${-12 * side}%)` }, { time, ease: "out" });
+    // Halaman baru menutupi yang lama, yang ikut mundur lebih pelan. Sesudah usapan, keduanya bergeser sama jauh.
+    if (old) leave(old, { transform: `translateX(${-side * section.parentElement.clientWidth * (pushed ? 1 : .3)}px)`, opacity: pushed ? 1 : .35 }, { time, ease: "glide" });
     $$(".tab-content").forEach(el => el.classList.toggle("active", el === section));
-    if (before) enter(section, { transform: `translateX(${24 * side}%)` }, { time });
+    if (before) enter(section, { transform: `translateX(${100 * side}%)`, opacity: 1 }, { time });
     section.classList.remove("peek");
   }
   // Antarhalaman alat bingkainya sama, jadi hanya isinya yang bergeser (W5).
-  if (TOOL_PAGES.includes(page)) showTool(nextTool || lastTool[page], arriving ? { arriving } : { side, pushed });
+  if (TOOL_PAGES.includes(page)) showTool(nextTool || lastTool[page], arriving ? { arriving, trail: pushed ? 0 : side } : { side, pushed });
   if (page === "history") loadAuditLog();
   if (page === "system") {
-    if (arriving) $$(".status-item").forEach((row, i) => enter(row, { transform: "translateY(8px)" }, { delay: i * ms("gap-row") })); // A8
+    if (arriving) $$(".status-item").forEach((row, i) => enter(row, { transform: `translateX(${36 * side}px)` }, { delay: i * ms("gap-row") })); // A8
     loadSystemHealth();
   }
   prefs.set("page", page);
 }
 
-function showTool(key, { side = 0, arriving = false, pushed = false } = {}) {
+function showTool(key, { side = 0, arriving = false, trail = 0, pushed = false } = {}) {
   const before = tool, from = lastTool[page], changed = key !== before;
   const old = before && byId(`pane-${before}`), pane = byId(`pane-${key}`);
+  const swift = pushed ? {} : { time: "spot", ease: "out" }; // yang lama cepat hilang, supaya tulisannya tidak bertumpuk
   const scroll = scrolls[key] || 0;
   tool = lastTool[page] = key;
   if (changed && old && !arriving && shown(old)) {
     const box = boxOf(old);
-    leave(old, pushed ? { transform: look(old)?.transform } : {}, { box: { ...box, top: box.top - workspaceEl.scrollTop + scroll } });
+    leave(old, pushed ? { transform: look(old)?.transform } : {}, { box: { ...box, top: box.top - workspaceEl.scrollTop + scroll }, ...swift });
   }
   $$(".tool-pane").forEach(el => el.classList.toggle("active", el === pane));
   if (changed && !arriving) {
     const below = toolButtons.indexOf(toolButton(key)) > toolButtons.indexOf(toolButton(before)) ? 1 : -1;
-    enter(pane, { transform: side ? `translateX(${16 * side}px)` : `translateY(${16 * below}px)` });
-  }
+    enter(pane);
+    cascade([...pane.children], { transform: side ? `translateX(${44 * side}px)` : `translateY(${26 * below}px)` }); // P1, P21
+  } else if (trail) cascade([...pane.children], { transform: `translateX(${70 * trail}px)`, opacity: 1 }, { time: "window" }); // ikut terseret di belakang halamannya
   workspaceEl.scrollTop = scroll;
 
   byId("tool-search-input").value = "";
@@ -351,7 +354,7 @@ function showTool(key, { side = 0, arriving = false, pushed = false } = {}) {
     // S7: sorotan sudah berada di alat terakhir halaman ini. W7: lalu meluncur bila tujuannya alat lain.
     glide(spot, toolButton(from), { still: true });
     if (from !== key) glide(spot, toolButton(key), { delay: ms("base") });
-    else if (side) enter(spot, { transform: `translateX(${24 * side}px)` }, { time: "slide" });
+    else if (side) enter(spot, { transform: `translateX(${60 * side}px)` });
   } else glide(spot, toolButton(key));
   glide(byId("seg-mark"), $("[data-angle].active"), { still: true });
   updateInspector({ still: arriving });
@@ -376,9 +379,9 @@ function filterTools({ side = 0, pushed = false, still = false } = {}) {
     change();
   } else if (side) { // W5
     const boxes = toolButtons.filter(b => isOpen(b) && shown(b)).map(b => [b, boxOf(b)]);
-    boxes.forEach(([b, box]) => leave(b, { transform: pushed ? look(b)?.transform : `translateX(${-24 * side}px)` }, { box }));
+    boxes.forEach(([b, box]) => leave(b, { transform: pushed ? look(b)?.transform : `translateX(${-60 * side}px)` }, { box, ...(!pushed && { time: "spot", ease: "out" }) }));
     change();
-    toolButtons.filter(isOpen).forEach((b, i) => enter(b, { transform: `translateX(${24 * side}px)` }, { time: "slide", delay: i * ms("gap-list") }));
+    toolButtons.filter(isOpen).forEach((b, i) => enter(b, { transform: `translateX(${60 * side}px)` }, { delay: i * ms("gap-list") }));
   } else { // S5
     flip(() => toolButtons, change);
     glide(byId("tool-mark"), toolButton(tool));
@@ -386,6 +389,26 @@ function filterTools({ side = 0, pushed = false, still = false } = {}) {
   const empty = byId("tool-search-empty"), none = !toolButtons.some(isOpen);
   if (none) $("p", empty).textContent = `Tidak ada alat bernama “${typed}”.`;
   if (none !== isOpen(empty)) (none ? appear(empty, {}, { delay: ms("quick") }) : vanish(empty)); // S6
+}
+
+// S13: satu sorotan mengikuti kursor dari alat ke alat, bukan menyala dan padam satu per satu.
+{
+  const list = $(".toolbox-selector"), pill = document.createElement("i");
+  pill.className = "tool-hover hidden";
+  list.prepend(pill);
+  const away = () => vanish(pill);
+  list.addEventListener("pointermove", perFrame(e => {
+    const button = e.target.closest(".tool-btn");
+    if (e.pointerType === "touch" || !finePointer.matches || !list.matches(":hover")) return;
+    if (!button || button.matches(".active,.leaving")) { pill.button = null; return away(); }
+    if (pill.button === button && isOpen(pill)) return;
+    const first = !isOpen(pill);
+    pill.button = button;
+    glide(pill, button, { still: first, time: "base", ease: "glide" });
+    if (first) enter(pill, {}, { time: "quick" });
+  }), { passive: true });
+  list.addEventListener("pointerleave", away);
+  list.addEventListener("click", away);
 }
 
 /** S8: setiap alat berpindah dari baris ke kisi, dan sebaliknya. */
@@ -1062,7 +1085,7 @@ function renderPlan(plan) {
   container.classList.remove("hidden");
   settle(container);
   enter($(".plan-header", container), {}, { time: "slide" });
-  $$(".step-card,.step-none", container).forEach((card, i) => enter(card, { transform: "translateY(12px)" }, { time: "slide", delay: Math.min(i, 7) * ms("gap-part") }));
+  $$(".step-card,.step-none", container).forEach((card, i) => enter(card, { transform: "translateY(24px)" }, { delay: Math.min(i, 7) * ms("gap-part") }));
 }
 
 const STEP_STATUS = {
@@ -1314,7 +1337,7 @@ async function loadSystemHealth() {
       if (el.className === className && el.textContent === text) return;
       el.className = className;
       el.textContent = text;
-      enter(el, { transform: "scale(.9)" }, { ease: "spring" }); // A9
+      enter(el, { transform: "scale(.8)" }, { ease: "pop" }); // A9
     };
     set("sys-airgap", privacy.air_gap_mode ? "Aktif" : "Tidak aktif", privacy.air_gap_mode ? "ok" : "err");
     set("sys-cloud", privacy.allow_cloud_ai ? "Diizinkan" : "Diblokir", privacy.allow_cloud_ai ? "err" : "");

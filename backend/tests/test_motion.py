@@ -2,6 +2,7 @@
 T4: motion. One place for durations and curves, one switch for reduced motion (docs/MOTION_SPEC.md)
 """
 
+import math
 import re
 from pathlib import Path
 
@@ -42,6 +43,21 @@ def test_durations_and_curves_are_only_written_as_tokens():
         assert re.findall(r"\b(?:duration|time): ?\d", text) == [], name
 
 
+def test_springs_match_their_damping_and_stiffness():
+    """motion.js calculates the same spring again when a movement is interrupted (curve)."""
+    springs = dict(re.findall(r"--k-([\w-]+):([^;}]+)", RULES))
+    assert set(springs) == {"glide", "spring", "pop"}
+    for name, values in springs.items():
+        damping, stiffness = map(float, values.split())
+        points = [float(x) for x in re.fullmatch(r"linear\((.+)\)", TOKENS[f"e-{name}"])[1].split(",")]
+        wave = stiffness * math.sqrt(1 - damping ** 2)
+        for i, point in enumerate(points[:-1]):
+            t = i / (len(points) - 1)
+            swing = math.cos(wave * t) + damping * stiffness / wave * math.sin(wave * t) if wave else 1 + stiffness * t
+            assert abs(point - (1 - math.exp(-damping * stiffness * t) * swing)) < .001, name
+        assert points[-1] == 1 and len(points) == 31 and "steps = 30" in SCRIPTS["motion.js"]
+
+
 def test_used_tokens_exist():
     used = set(re.findall(r"var\(--([me]-[\w-]+)", RULES))
     for text in SCRIPTS.values():
@@ -76,17 +92,19 @@ def test_reduced_motion_only_fades():
     assert re.findall(MOVES, full) and re.findall(MOVES, always) == []
 
 
-def test_reduced_motion_follows_windows_and_the_control_centre():
-    head = HTML[:HTML.index("</head>")]
-    assert "prefers-reduced-motion: reduce" in head and "dataset.motion" in head  # before the first paint
-    assert 'id="btn-toggle-motion"' in HTML
-    assert "prefers-reduced-motion: reduce" in SCRIPTS["motion.js"] and "systemMotion" in SCRIPTS["macos.js"]
+def test_the_choice_of_the_user_wins_over_windows():
+    """L6: with the animations of Windows off, the application was stiff and nothing could turn its own on."""
+    head = HTML[:HTML.index("</head>")]  # before the first paint
+    assert 'motion === "reduced" || (motion !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches)' in head
+    assert 'choice === "reduced" || (choice === "system" && systemMotion.matches)' in SCRIPTS["motion.js"]
+    assert 'id="btn-toggle-motion"' in HTML and "btnMotion.disabled" not in SCRIPTS["macos.js"]
+    assert "Nyalakan animasi" in SCRIPTS["macos.js"]
 
 
 def test_every_code_of_the_spec_has_a_result():
     """No code may be forgotten: section 4 lists them, section 8 says how each one was checked."""
     listed, results = SPEC[SPEC.index("## 4."):SPEC.index("## 5.")], SPEC[SPEC.index("## 8."):]
     codes = re.findall(r"^\| ([A-Z]\d+) \|", listed, re.M)
-    assert len(codes) == len(set(codes)) == 128
+    assert len(codes) == len(set(codes)) == 131
     assert re.findall(r"^\| ([A-Z]\d+) \|", results, re.M) == codes
     assert not re.search(r"\| (?:Baru|Ubah|Ada)\b[^|]*\|$", listed, re.M)

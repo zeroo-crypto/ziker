@@ -207,6 +207,7 @@ def test_chosen_folder_is_allowed_until_the_application_closes(results, tmp_path
 def test_only_known_preferences_are_remembered_and_sent_to_the_page(results):
     bridge = make_bridge(results, None)
     assert bridge.set_setting("theme", "dark") and bridge.set_setting("page", "agent")
+    assert bridge.set_setting("motion", "system") and bridge.set_setting("motion", "full")
     assert bridge.set_setting("motion", "reduced") and not bridge.set_setting("motion", "")
     assert not bridge.set_setting("theme", "<script>") and not bridge.set_setting("window", "x")
     assert paths.load_settings() == {"theme": "dark", "page": "agent", "motion": "reduced"}

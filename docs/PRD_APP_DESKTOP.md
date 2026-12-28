@@ -327,3 +327,19 @@ Khusus T4, tambahkan:
 Kerjakan MOTION_SPEC per kelompok (L, W, D, dan seterusnya).
 Setelah setiap kelompok, tampilkan tabel kode, status, dan cara Anda memeriksanya.
 ```
+
+## Tahap lanjutan: ZIKer (disetujui 28 Desember 2026)
+
+Setelah T6, pengguna meminta gerak yang lebih hidup, nama baru, fitur yang belum ada dibanding iLovePDF, dan aplikasi dokumen seperti Word. Aturan kerja di bagian 2 tetap berlaku.
+
+| Tahap | Isi | Selesai jika |
+|---|---|---|
+| **U1 Animasi** | Pilihan gerak Ikuti Windows, Penuh, dan Dikurangi. Pegas yang meneruskan laju, perpindahan dan respons klik yang lebih terasa (`docs/MOTION_SPEC.md`) | Gerak penuh berjalan walau animasi Windows mati, dan pengguna menyetujui rasanya |
+| **U2 Nama** | Nama aplikasi menjadi **ZIKer** di aplikasi, ikon, dan pemasang | Pengaturan lama tetap terbaca, dan `pdf agent` tetap berjalan |
+| **U3 Keamanan** | Kunci dan buka kunci dengan kata sandi, sensor permanen | Teks yang disensor benar-benar hilang dari berkas |
+| **U4 Edit** | Potong tepi, tanda tangan gambar, isi formulir, perbaiki PDF | Hasil sama dengan pratinjau |
+| **U5 Konversi** | PDF ke Word dan Excel | Diuji dengan dokumen nyata pengguna |
+| **U6 Dokumen** | Editor dokumen dari WordCraft (ArtCraft) | Berkas `.docx` buatannya terbuka benar di Word, tanpa sambungan ke luar perangkat |
+| **U7 Tabel dan presentasi** | GridCraft, lalu DeckCraft | Hitungannya sama dengan Excel |
+
+Catatan untuk U6 dan U7, dibaca dari repositori `storytold/wordcraft`, `gridcraft`, dan `deckcraft` pada 28 Desember 2026: lisensinya MIT atau Apache-2.0, bisa berjalan di peramban lewat WebAssembly, dan statusnya masih alpha. Nama, tulisan, dan logo ArtCraft adalah merek dagang dan wajib dihapus dari versi yang diubah. Pemberitahuan lisensinya wajib disertakan. Tahap U6 dimulai dengan percobaan: membangun versi web WordCraft dan membukanya di dalam aplikasi. Berkas asli tidak pernah ditimpa.

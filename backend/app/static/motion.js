@@ -10,23 +10,35 @@ const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 
 // --- Gerak dikurangi (bagian 6) ---
 const tokens = new Map();
-let fewerChosen = false; // dipilih di Pusat kontrol
+let motionChoice = "system"; // L6, dipilih di Pusat kontrol: "system" mengikuti Windows, "full", atau "reduced"
 
 const reduced = () => motionRoot.dataset.motion === "reduced";
 
-function reduceMotion(chosen = fewerChosen) {
-  fewerChosen = chosen;
-  motionRoot.dataset.motion = chosen || systemMotion.matches ? "reduced" : "full";
+function setMotion(choice = motionChoice) {
+  motionChoice = choice;
+  motionRoot.dataset.motion = choice === "reduced" || (choice === "system" && systemMotion.matches) ? "reduced" : "full";
   tokens.clear();
 }
-systemMotion.addEventListener("change", () => reduceMotion());
+systemMotion.addEventListener("change", () => setMotion());
 
 function token(name) {
   if (!tokens.has(name)) tokens.set(name, getComputedStyle(motionRoot).getPropertyValue(name).trim());
   return tokens.get(name);
 }
 const ms = name => parseFloat(token(`--m-${name}`));
-const curve = name => token(`--e-${name}`);
+
+/**
+ * Kurva dari motion.css. push: laju awal, dalam jarak yang tersisa per lama gerak. Pegas yang disela
+ * meneruskan laju itu, jadi geraknya berbelok, bukan berhenti lalu mulai lagi.
+ */
+function curve(name, push = 0) {
+  const spring = push && token(`--k-${name}`);
+  if (!spring) return token(`--e-${name}`);
+  const [damping, stiffness] = spring.split(" ").map(Number), steps = 30;
+  const wave = stiffness * Math.sqrt(1 - damping ** 2), pull = damping * stiffness - push;
+  const at = t => 1 - Math.exp(-damping * stiffness * t) * (wave ? Math.cos(wave * t) + pull / wave * Math.sin(wave * t) : 1 + pull * t);
+  return `linear(${Array.from({ length: steps + 1 }, (_, i) => (i === steps ? 1 : at(i / steps).toFixed(3))).join()})`;
+}
 
 // --- Dasar ---
 const playing = new WeakMap(); // elemen -> gerak yang sedang atau terakhir menahannya
@@ -44,14 +56,49 @@ function look(el) {
   return { transform, opacity };
 }
 
+// --- Laju: gerak yang menyela meneruskan laju gerak sebelumnya ---
+const speeds = new WeakMap(); // elemen -> laju saat geraknya disela atau jarinya diangkat (px per ms)
+const FRESH = 60; // laju yang lebih tua dari ini sudah tidak terlihat lagi (ms)
+const STEP = 8;
+
+/** Letak dari sebuah transform. null: memakai persen, jadi tidak bisa dihitung tanpa ukuran elemennya. */
+function spotOf(transform = "none") {
+  if (transform.includes("%")) return null;
+  const { e, f } = new DOMMatrix(transform);
+  return { x: e, y: f };
+}
+
+/** Dipanggil tepat sebelum geraknya dibatalkan, jadi waktunya boleh dimundurkan untuk mengukur. */
+function noteSpeed(el) {
+  const animation = playing.get(el), time = animation?.currentTime;
+  if (animation?.playState !== "running" || time - animation.effect.getTiming().delay < STEP) return;
+  const now = spotOf(getComputedStyle(el).transform);
+  animation.currentTime = time - STEP;
+  const old = spotOf(getComputedStyle(el).transform);
+  speeds.set(el, { x: (now.x - old.x) / STEP, y: (now.y - old.y) / STEP, when: performance.now() });
+}
+
+/** Laju yang tersimpan, dihitung searah dengan sasaran barunya. */
+function pushOf(el, first, last, duration) {
+  const speed = speeds.get(el);
+  speeds.delete(el);
+  if (!speed || performance.now() - speed.when > FRESH || reduced()) return 0;
+  const from = spotOf(first.transform), to = spotOf(last.transform);
+  if (!from || !to) return 0;
+  const x = to.x - from.x, y = to.y - from.y, far = x * x + y * y;
+  return far < 1 ? 0 : Math.max(-12, Math.min(20, (speed.x * x + speed.y * y) / far * duration));
+}
+
 /** Melepas gerak dan semua yang dipasang gerak pada elemen. */
 function settle(el) {
+  noteSpeed(el);
   playing.get(el)?.cancel();
   playing.delete(el);
   if (el.classList.contains("leaving")) el.inert = false;
   el.classList.remove("leaving", "folding");
   [...PIN, ...HELD].forEach(name => { if ("moved" in el.dataset) el.style[name] = ""; });
   delete el.dataset.moved;
+  held.delete(el);
 }
 
 /** Menahan elemen di tempatnya tanpa memakai ruang, supaya yang lain bisa langsung menempati tempatnya. */
@@ -61,9 +108,13 @@ function pin(el, box) {
   for (const side of ["left", "top", "width", "height"]) el.style[side] = `${box[side]}px`;
 }
 
+const held = new WeakMap(); // elemen -> letak dan waktu terakhir saat mengikuti jari
 /** Elemen mengikuti jari atau kursor. settle, enter, dan leave melanjutkan dari sini. */
 function hold(el, transform, opacity = 1) {
   if (playing.has(el)) settle(el);
+  const { at, when } = held.get(el) || {}, now = { at: spotOf(transform), when: performance.now() };
+  if (at && now.when > when) speeds.set(el, { x: (now.at.x - at.x) / (now.when - when), y: (now.at.y - at.y) / (now.when - when), when: now.when });
+  held.set(el, now);
   el.dataset.moved = "";
   el.style.transform = transform;
   el.style.opacity = opacity;
@@ -75,7 +126,8 @@ const onlyFade = frames => [frames[0], frames.at(-1)].map(({ opacity = 1, transf
 /** Membalas true bila geraknya selesai, false bila disela. */
 function play(el, frames, { time = "base", ease = "out", delay = 0, stay = false } = {}) {
   if (reduced()) { frames = onlyFade(frames); delay = 0; }
-  const animation = el.animate(frames, { duration: ms(time), easing: curve(ease), delay, fill: stay ? "both" : "backwards" });
+  const push = pushOf(el, frames[0], frames.at(-1), ms(time));
+  const animation = el.animate(frames, { duration: ms(time), easing: curve(ease, push), delay, fill: stay ? "both" : "backwards" });
   playing.get(el)?.cancel(); // geraknya digantikan, bukan ditumpuk
   playing.set(el, animation);
   el.style.willChange = "transform, opacity";
@@ -90,10 +142,15 @@ function play(el, frames, { time = "base", ease = "out", delay = 0, stay = false
 }
 
 /** Elemen datang dari `from`, atau dari posisinya sekarang bila sedang bergerak. */
-function enter(el, from = {}, options) {
+function enter(el, from = {}, { time = "slide", ease = "glide", ...options } = {}) {
   const start = look(el) || { opacity: 0, ...from };
   settle(el);
-  return play(el, [start, {}], options);
+  return play(el, [start, {}], { time, ease, ...options });
+}
+
+/** P21: bagian-bagian isi datang berurutan, masing-masing sedikit di belakang yang sebelumnya. */
+function cascade(parts, from, { gap = "gap-pane", delay = 0, ...options } = {}) {
+  parts.filter(el => isOpen(el) && shown(el)).slice(0, 8).forEach((el, i) => enter(el, from, { delay: delay + i * ms(gap), ...options }));
 }
 
 /** Elemen pergi ke `to`, lalu benar-benar hilang. Panggil sebelum memasang "hidden". */
@@ -113,7 +170,7 @@ const appear = (el, from, options) => { el.classList.remove("hidden"); return en
 const vanish = (el, to, options) => { const done = leave(el, to, options); el.classList.add("hidden"); return done; };
 
 // --- Tinggi: elemen berkelas "fold" (P8 sampai P11, P15, F13, G8) ---
-function fold(el, open, { time = "base", ease = "out", delay = 0 } = {}) {
+function fold(el, open, { time = open ? "slide" : "base", ease = open ? "glide" : "out", delay = 0 } = {}) {
   const visible = shown(el);
   const from = visible ? el.clientHeight : 0;
   const opacity = visible ? getComputedStyle(el).opacity : 0;
@@ -154,7 +211,8 @@ function resize(el, change, options) {
  * items: elemen yang diikuti. Yang baru datang dari `from`, yang menjadi "hidden" pergi di tempatnya.
  * grow(el): benar bila ukurannya ikut berubah (S8).
  */
-function flip(items, change, { from = { transform: "translateY(8px)" }, grow = () => false, ...options } = {}) {
+function flip(items, change, { from = { transform: "translateY(8px)" }, grow = () => false, time = "slide", ease = "glide", ...rest } = {}) {
+  const options = { time, ease, ...rest };
   const before = new Map();
   for (const el of items()) if (shown(el)) before.set(el, { rect: el.getBoundingClientRect(), box: boxOf(el), opacity: getComputedStyle(el).opacity });
   change();
@@ -177,7 +235,7 @@ function flip(items, change, { from = { transform: "translateY(8px)" }, grow = (
 }
 
 /** Satu sorotan yang meluncur ke sasaran (D6, S1, F4, N3). still: langsung berada di sana. stretch: memanjang di tengah jalan. */
-function glide(marker, target, { still = false, stretch = false, ...options } = {}) {
+function glide(marker, target, { still = false, stretch = false, time = "slide", ease = "spring", ...options } = {}) {
   const hidden = !target || !isOpen(target) || !target.offsetWidth;
   const old = marker.offsetWidth && isOpen(marker) ? marker.getBoundingClientRect() : null;
   settle(marker);
@@ -191,7 +249,7 @@ function glide(marker, target, { still = false, stretch = false, ...options } = 
   if (Math.abs(x) + Math.abs(y) + Math.abs(old.width - now.width) < .5) return;
   const frame = (dx, dy, width, height) => ({ transform: `translate(${dx}px, ${dy}px) scale(${width / now.width}, ${height / now.height})` });
   const middle = frame(x / 2 - Math.abs(x) * .15, y / 2, now.width + Math.abs(x) * .3, now.height * .92);
-  play(marker, [frame(x, y, old.width, old.height), ...(stretch ? [middle] : []), { transform: "none" }], options);
+  play(marker, [frame(x, y, old.width, old.height), ...(stretch ? [middle] : []), { transform: "none" }], { time, ease, ...options });
 }
 
 /** Mengganti teks dengan pudar silang tanpa mengubah tempatnya. rise: yang lama naik keluar, yang baru masuk dari bawah. */
@@ -243,7 +301,7 @@ const shake = (el, distance = 4, time = "nudge") => nudge(el, "shake", "translat
   [-distance, distance, -distance, distance].map(x => ({ translate: `${x}px 0`, easing: curve("inout") })), ms(time));
 
 /** N10 */
-const pulse = el => nudge(el, "pulse", "scale", [{ scale: 1.02, easing: curve("calm") }], ms("base"));
+const pulse = el => nudge(el, "pulse", "scale", [{ scale: 1.03, easing: curve("calm") }], ms("base"));
 
 /** S11: berputar sampai fungsi yang dibalasnya dipanggil, lalu berhenti tegak. */
 function spin(icon) {

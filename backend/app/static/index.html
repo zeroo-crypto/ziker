@@ -6,15 +6,16 @@
   <meta name="zeroo-token" content="">
   <title>ZEROo — Local Document Agent</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23e8402a'/><path d='M7 7h10L7.5 17H17' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-  <link rel="stylesheet" href="/static/styles.css?v=8.0">
-  <link rel="stylesheet" href="/static/motion.css?v=8.0">
+  <link rel="stylesheet" href="/static/styles.css?v=8.1">
+  <link rel="stylesheet" href="/static/motion.css?v=8.1">
   <script>
     // Dipasang sebelum halaman digambar, supaya warna, gerak pembuka, dan tombol jendela langsung benar.
     (() => {
       const start = new URLSearchParams(location.search), root = document.documentElement;
       const saved = key => { try { return start.get(key) || localStorage.getItem(`zeroo-${key}`); } catch { return start.get(key); } };
       if (saved("theme") === "dark") root.dataset.theme = "dark";
-      if (saved("motion") === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches) root.dataset.motion = "reduced";
+      const motion = saved("motion"); // "full" dan "reduced" dipilih di aplikasi. Selain itu mengikuti Windows.
+      if (motion === "reduced" || (motion !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches)) root.dataset.motion = "reduced";
       if (start.get("app") === "1") root.dataset.shell = "app";
     })();
   </script>
@@ -362,7 +363,7 @@
   <button type="button" id="btn-toggle-theme" class="cc-tile"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/></svg></span><span class="cc-txt"><b>Mode gelap</b><small class="cc-state">Mati</small></span></button>
   <button type="button" id="btn-toggle-layout" class="cc-tile"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg></span><span class="cc-txt"><b>Tampilan ikon</b><small class="cc-state">Mati</small></span></button>
   <button type="button" id="btn-toggle-dock" class="cc-tile on"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18v5H3z M7 15v-4h4v4 M13 15V8h5v7"/></svg></span><span class="cc-txt"><b>Ikon membesar</b><small class="cc-state">Nyala</small></span></button>
-  <button type="button" id="btn-toggle-motion" class="cc-tile"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9 M4 12h5 M4 16h9"/><path d="M17 7v10 M20.5 7v10"/></svg></span><span class="cc-txt"><b>Kurangi gerakan</b><small class="cc-state">Mati</small></span></button>
+  <button type="button" id="btn-toggle-motion" class="cc-tile"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9 M4 12h5 M4 16h9"/><path d="M17 7v10 M20.5 7v10"/></svg></span><span class="cc-txt"><b>Gerakan</b><small class="cc-state">Ikuti Windows</small></span></button>
   <div class="cc-tile on static"><span class="cc-ic"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8-7 10c-4-2-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="cc-txt"><b>Mode luring</b><small>Selalu aktif</small></span></div>
 </aside>
 
@@ -383,10 +384,10 @@
 </div>
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-<script src="/static/motion.js?v=8.0"></script>
-<script src="/static/app.js?v=8.0"></script>
-<script src="/static/pages.js?v=8.0"></script>
-<script src="/static/macos.js?v=8.0"></script>
-<script src="/static/desktop.js?v=8.0"></script>
+<script src="/static/motion.js?v=8.1"></script>
+<script src="/static/app.js?v=8.1"></script>
+<script src="/static/pages.js?v=8.1"></script>
+<script src="/static/macos.js?v=8.1"></script>
+<script src="/static/desktop.js?v=8.1"></script>
 </body>
 </html>
