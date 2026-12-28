@@ -20,6 +20,8 @@ from desktop import paths
 FILE_TYPES = {
     ".pdf": "Dokumen PDF (*.pdf)",
     ".zip": "Arsip ZIP (*.zip)",
+    ".docx": "Dokumen Word (*.docx)",
+    ".xlsx": "Buku kerja Excel (*.xlsx)",
 }
 # What the page may remember between starts. The page reads them from its address (see desktop/main.py).
 PREFERENCES = {

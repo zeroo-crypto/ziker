@@ -114,6 +114,14 @@
 
 ---
 
+### ADR-014: Our Own Reader for PDF to Word and Excel
+* **Status:** ACCEPTED (28 December 2026)
+* **Context:** `pdf2docx` 0.5.13 (MIT) was tried on sample documents. A page with /Rotate came out empty, and in a bank statement without lines it filled empty cells with amounts of other rows. It also needs `opencv-python-headless`, which overwrites the files of `opencv-python`.
+* **Decision:** `layout.py` finds paragraphs, columns, tables with and without lines, charts, and pictures on a page. `to_word.py` writes them with `python-docx`, `to_excel.py` with `openpyxl` (MIT, the only new dependency). Empty cells stay empty. In Excel only amounts and dates become values; numbers with leading zeros, more than 15 digits, or the shape of an account or phone number stay text, and no text is written as a formula.
+* **Consequences:** Charts become pictures, links and lines under text are not kept, and a scan needs OCR first. The page counts the letters that arrived in Word and warns when some are missing. The results were compared in Microsoft Word with samples and with manuals of installed programs of 6, 8, and 94 pages, which kept their page count. Documents of the user have not been tried yet.
+
+---
+
 ## 2. OPEN DECISIONS (Marked for Explicit Clarification / Evaluation)
 
 ### [OPEN DECISION 01] Desktop Wrapper vs. Local Browser Workstation

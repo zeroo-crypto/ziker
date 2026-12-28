@@ -505,6 +505,11 @@ const TOOLS = {
   crop: { url: "crop", name: f => `cropped_${f}`, busy: "Memotong…", failed: "Gagal memotong" },
   sign: { url: "sign", name: f => `signed_${f}`, busy: "Membubuhkan…", failed: "Gagal membubuhkan tanda tangan" },
   form: { url: "fill-form", name: f => `filled_${f}`, busy: "Menyimpan…", failed: "Gagal menyimpan formulir" },
+  pdf2word: { url: "to-word", name: f => `${stem(f)}.docx`, busy: "Mengubah ke Word…", failed: "Gagal mengubah ke Word" },
+  pdf2excel: {
+    url: "to-excel", name: f => `${stem(f)}.xlsx`, fields: { everything: "pdf2excel-all", numbers: "pdf2excel-numbers" },
+    busy: "Mengubah ke Excel…", failed: "Gagal mengubah ke Excel"
+  },
   repair: { url: "repair", takes: "damaged", name: f => `repaired_${f}`, busy: "Memperbaiki…", failed: "Gagal memperbaiki" },
   redact: { url: "redact", name: f => `redacted_${f}`, busy: "Menyensor…", failed: "Gagal menyensor" },
   protect: {
@@ -803,6 +808,10 @@ async function runTool(t) {
     done = true;
     const saved = Number(res.headers.get("X-Bytes-Saved"));
     if (saved > 0) showToast(`Ukurannya berkurang ${formatBytes(saved)}.`, "success", "Kompresi selesai");
+    const tables = Number(res.headers.get("X-Tables")), scans = Number(res.headers.get("X-Scanned-Pages"));
+    if (tables) showToast(`${tables} tabel diambil. Cocokkan dulu dengan PDF-nya sebelum dipakai.`, "success", "Tabel siap");
+    if (Number(res.headers.get("X-Text-Kept") || 1) < .98) showToast("Sebagian teks tidak terbawa. Bandingkan hasilnya dengan PDF aslinya.", "warning");
+    if (scans) showToast(`${scans} halaman hanya berisi gambar, jadi teksnya tidak ikut. Jalankan OCR Lokal dulu bila perlu.`, "warning");
     const rescued = Number(res.headers.get("X-Pages-Recovered"));
     if (rescued && res.headers.get("X-Was-Damaged") === "0") showToast("Berkas ini tidak rusak. Salinannya ditulis ulang supaya rapi.", "info", "Tidak ada yang rusak");
     else if (rescued) showToast(`${rescued} halaman diselamatkan. Periksa isinya sebelum berkas lama dihapus.`, "success", "PDF diperbaiki");
@@ -1022,6 +1031,7 @@ const OPERATIONS = {
   pdf_reorder: "Susun ulang halaman", pdf_delete_pages: "Hapus halaman", pdf_extract_pages: "Ekstrak halaman",
   pdf_watermark: "Beri watermark", pdf_page_numbers: "Nomor halaman", pdf_metadata: "Metadata", pdf_to_images: "PDF ke gambar",
   images_to_pdf: "Gambar ke PDF", pdf_extract_text: "Ekstrak teks", ocr_document: "OCR lokal",
+  pdf_to_word: "PDF ke Word", pdf_to_excel: "PDF ke Excel",
   pdf_crop: "Potong tepi", pdf_sign: "Tanda tangan", pdf_fill_form: "Isi formulir", pdf_repair: "Perbaiki PDF",
   pdf_redact: "Sensor", pdf_protect: "Kunci PDF", pdf_unlock: "Buka kunci PDF", office_convert_to_pdf: "Word ke PDF",
   fs_list_dir: "Baca isi folder", fs_inspect_file: "Periksa berkas", fs_search_files: "Cari berkas", fs_create_dir: "Buat folder",

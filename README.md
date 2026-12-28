@@ -24,7 +24,7 @@ Buka **Setelan Windows > Aplikasi > Aplikasi terinstal**, lalu copot ZIKer. Anda
 | Halaman | Isi |
 |---|---|
 | Halaman PDF | Gabungkan, pisahkan, putar, susun ulang, hapus, ekstrak, dan potong tepi halaman |
-| Konversi | Kompres, PDF ke gambar, gambar ke PDF, OCR, Word ke PDF, perbaiki PDF yang rusak |
+| Konversi | Kompres, PDF ke gambar, gambar ke PDF, OCR, Word ke PDF, PDF ke Word dan Excel, perbaiki PDF yang rusak |
 | Konten | Watermark, nomor halaman, ekstrak teks, metadata, tanda tangan, isi formulir, sensor permanen, kunci dan buka kunci dengan kata sandi |
 | Agen | Menjalankan perintah tertulis pada semua dokumen di sebuah folder |
 | Log Audit | Catatan operasi yang pernah dijalankan |
@@ -39,6 +39,7 @@ Yang perlu diketahui:
 
 - **Potong Tepi** menyembunyikan bagian luarnya, bukan menghapusnya. Untuk menghapus isi rahasia, pakai **Sensor**.
 - **Tanda Tangan** membubuhkan gambar, bukan tanda tangan elektronik bersertifikat.
+- **PDF ke Word dan Excel** membaca susunan halaman lagi, jadi periksa hasilnya untuk tata letak yang rumit. Grafik menjadi gambar, dan hasil pindai perlu OCR dulu.
 - **Isi Formulir** hanya untuk PDF yang punya kolom isian, dan tidak menjalankan hitungan otomatis di dalam formulir. Tulisan Arab belum tersambung dengan benar.
 
 ## Privasi dan keamanan

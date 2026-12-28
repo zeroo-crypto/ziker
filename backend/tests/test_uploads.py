@@ -79,6 +79,8 @@ ROUTES = [
     ("form-fields", "file", "pdf", TWO_PAGES, {}),
     ("fill-form", "file", "pdf", TWO_PAGES, {}),
     ("repair", "file", "pdf", TWO_PAGES, {}),
+    ("to-word", "file", "pdf", TWO_PAGES, {}),
+    ("to-excel", "file", "pdf", TWO_PAGES, {"everything": "true"}),
     ("ocr", "file", "pdf", TWO_PAGES, {}),
     ("convert-office", "file", "docx", word("Isi dokumen"), {}),
 ]

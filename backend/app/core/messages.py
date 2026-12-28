@@ -70,6 +70,10 @@ MESSAGES: Dict[str, Message] = {
         "Tanda tangan belum ada", "Gambar dulu tanda tangannya, atau pilih gambarnya."),
     "FIELDS_INVALID": Message(
         "Isian tidak dikenali", "Isiannya tidak cocok dengan formulir ini. Pilih lagi berkasnya, lalu isi ulang."),
+    "NO_TEXT": Message(
+        "Tidak ada teks di PDF", "“{file}” hanya berisi gambar, misalnya hasil pindai. Jalankan OCR Lokal dulu, lalu ubah hasilnya."),
+    "NO_TABLES": Message(
+        "Tidak ada tabel di PDF", "Tidak ada tabel di “{file}”. Pilih “Semua isi halaman”, atau pakai PDF ke Word."),
     "TEXT_MISSING": Message(
         "Teks yang dicari belum diisi", "Tulis dulu teks yang ingin dicari."),
     "IMAGE_FORMAT": Message(

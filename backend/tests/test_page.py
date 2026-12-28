@@ -19,7 +19,7 @@ EVERYTHING = {"index.html": HTML, "styles.css": CSS, "motion.css": MOTION_CSS, *
 
 PAGES = {
     "pages": ["merge", "split", "rotate", "reorder", "delete-pages", "extract-pages", "crop"],
-    "convert": ["compress", "pdf2img", "img2pdf", "ocr", "office", "repair"],
+    "convert": ["compress", "pdf2img", "img2pdf", "ocr", "office", "pdf2word", "pdf2excel", "repair"],
     "content": ["watermark", "page-numbers", "metadata", "text", "sign", "form", "redact", "protect", "unlock"],
 }
 

@@ -25,9 +25,18 @@ from backend.app.engine.pdf.editing import editing_engine, parse_box, parse_page
 from backend.app.engine.pdf.lock import pdf_lock
 from backend.app.engine.pdf.protection import parse_boxes, protection_engine
 from backend.app.engine.pdf.pymupdf_engine import DEFAULT_NUMBER_FORMAT, pdf_engine
+from backend.app.engine.pdf.to_excel import excel_exporter
+from backend.app.engine.pdf.to_word import word_exporter
 from backend.app.engine.pdf.verifier import PDFVerifier
 
 router = APIRouter(prefix="/api/toolbox", tags=["Toolbox"])
+
+
+OFFICE_MEDIA = "application/vnd.openxmlformats-officedocument."
+MEDIA_TYPES = {
+    ".pdf": "application/pdf", ".zip": "application/zip",
+    ".docx": f"{OFFICE_MEDIA}wordprocessingml.document", ".xlsx": f"{OFFICE_MEDIA}spreadsheetml.sheet",
+}
 
 
 def page_list(text: str) -> List[int]:
@@ -54,7 +63,7 @@ def download(work: UploadWorkspace, path: Path, filename: str, headers: Optional
     """Sends a result, then deletes the temporary folder of the request."""
     return FileResponse(
         str(path),
-        media_type="application/zip" if path.suffix == ".zip" else "application/pdf",
+        media_type=MEDIA_TYPES[path.suffix],
         filename=filename,
         headers=headers,
         background=BackgroundTask(work.cleanup),
@@ -388,6 +397,35 @@ def repair_endpoint(file: UploadFile = File(...)):
         return download(work, out_path, f"repaired_{src.name}", {
             "X-Pages-Recovered": str(job.result.metrics["pages"]),
             "X-Was-Damaged": str(job.result.metrics["was_damaged"]),
+        })
+
+
+@router.post("/to-word")
+def to_word_endpoint(file: UploadFile = File(...)):
+    """
+    Writes the text, tables, and pictures of a PDF as a Word document.
+    """
+    with upload_job("pdf_to_word") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".docx")
+        job.result = word_exporter.convert(src.path, out_path)
+        return download(work, out_path, f"{src.stem}.docx", {
+            "X-Scanned-Pages": str(job.result.metrics["scanned_pages"]), "X-Text-Kept": str(job.result.metrics["text_kept"]),
+        })
+
+
+@router.post("/to-excel")
+def to_excel_endpoint(file: UploadFile = File(...), everything: bool = Form(False), numbers: str = Form("auto")):
+    """
+    Writes the tables of a PDF as an Excel workbook. everything: also the text outside the tables.
+    numbers: how the document writes them, 'auto', 'comma' for 1.234,56 or 'point' for 1,234.56.
+    """
+    with upload_job("pdf_to_excel") as (work, job):
+        src = work.save(file, PDF)
+        out_path = work.output(".xlsx")
+        job.result = excel_exporter.convert(src.path, out_path, everything, numbers)
+        return download(work, out_path, f"{src.stem}.xlsx", {
+            "X-Scanned-Pages": str(job.result.metrics["scanned_pages"]), "X-Tables": str(job.result.metrics["tables"]),
         })
 
 

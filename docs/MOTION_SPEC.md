@@ -2,7 +2,7 @@
 
 Pasangan dari `docs/PRD_APP_DESKTOP.md`. Setiap animasi punya kode. Sebuah kode selesai jika gerak masuk, gerak keluar, dan mode gerak dikurangi sudah diperiksa di layar.
 
-Kolom **Status** menunjukkan keadaan setelah tahap U4 (28 Desember 2026):
+Kolom **Status** menunjukkan keadaan setelah tahap U5 (28 Desember 2026):
 **Selesai** = sesuai spesifikasi dan sudah diperiksa. **Disesuaikan** = selesai, dengan perubahan yang tertulis di kolom Gerakan. **Tidak berlaku** = elemennya sudah tidak ada.
 
 Penyesuaian terbanyak berasal dari susunan satu jendela (PRD KT2): tidak ada wallpaper, dan bilah bawah menempel di dalam jendela setinggi 72 px. Hasil pemeriksaan tiap kode ada di bagian 8.
@@ -329,6 +329,8 @@ Dipakai oleh S2 dan P2. Satu putaran memakai 600 ms dengan `--e-calm`, lalu diam
 | Ekstrak Teks | Huruf T tergambar dari atas ke bawah | Selesai |
 | OCR Lokal | Garis pindai turun dari atas ke bawah bingkai | Selesai |
 | Word ke PDF | Huruf W tergambar ulang | Selesai |
+| PDF ke Word | Huruf W besar tergambar dari kiri ke kanan | Selesai |
+| PDF ke Excel | Dua garis tabel bergeser bergantian | Selesai |
 | Potong Tepi | Dua siku saling menjauh, lalu kembali | Selesai |
 | Tanda Tangan | Goresan tergambar dari kiri ke kanan | Selesai |
 | Isi Formulir | Garis memendek, lalu tanda centang tergambar | Selesai |
