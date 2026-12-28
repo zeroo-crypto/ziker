@@ -64,7 +64,7 @@ Tambahkan KT1 sampai KT5 ke `docs/DECISIONS.md` sebagai ADR baru setelah T1 lolo
 | 3 | **Konten** | Watermark, Nomor Halaman, Metadata, Ekstrak Teks, Tanda Tangan, Isi Formulir, Sensor, Kunci PDF, Buka Kunci |
 | 4 | **Agen** | Perintah, rencana, dan hasil |
 | 5 | **Log Audit** | Riwayat operasi |
-| 6 | **Status Sistem** | Mesin, keamanan, dan batas folder |
+| 6 | **Pengaturan** | Tampilan, berkas, privasi, mesin, dan tentang. Sampai 28 Desember 2026 halaman ini bernama Status Sistem |
 
 ```
 ┌──────────────────────────────────────────────────────┐

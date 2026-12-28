@@ -9,7 +9,7 @@ from pydantic import Field
 
 class Settings(BaseSettings):
     APP_NAME: str = "ZIKer"
-    VERSION: str = "0.2.0"
+    VERSION: str = "0.3.0"
     DEBUG: bool = False
 
     # Privacy & Network Invariants

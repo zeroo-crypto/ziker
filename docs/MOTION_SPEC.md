@@ -154,7 +154,7 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | D7 | Halaman PDF | Santai | Dua lembar kertas mengembang seperti kipas | `calm-in/out` | Selesai |
 | D8 | Agen | Santai | Bintang berputar 90°, dua titik berdenyut sekali | `calm-in/out` | Selesai |
 | D9 | Log Audit | Santai | Jarum jam berputar satu putaran | 900 ms, `e-calm` | Selesai |
-| D10 | Status Sistem | Santai | Jarum naik, melewati sasaran sedikit, lalu menetap | `calm-in/out`, `e-spring` | Selesai |
+| D10 | Pengaturan | Santai | Roda gigi berputar 45°, melewati sasaran sedikit, lalu menetap | `calm-in/out`, `e-spring` | Selesai |
 | D11 | Cari alat | Santai | Kaca pembesar miring dan bergeser membentuk busur kecil | `calm-in/out` | Selesai |
 | D12 | Konversi | Santai | Dua panah berputar setengah lingkaran mengelilingi lembar | `calm-in/out` | Selesai |
 | D13 | Konten | Santai | Pena menulis satu garis pendek pada lembar | `calm-in/out` | Selesai |
@@ -240,6 +240,7 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | F11 | Gagal | Geser | Tombol memerah dan tanda silang tergambar seperti F10. Tombolnya langsung bisa ditekan lagi, dan tampilannya kembali siap setelah 1,2 detik. Notifikasi gagal muncul (N4) | `slide`, `base` | Selesai |
 | F12 | Salin Teks | Ketuk | Teks berganti "Tersalin" dengan centang selama 1,5 detik | `quick` | Selesai |
 | F13 | Kotak hasil teks | Geser | `expand`, lalu teks memudar masuk | `slide` | Selesai |
+| F14 | Sakelar | Ketuk | Kenopnya bergeser melenting dan mengecil saat ditekan. Warnanya memudar menjadi hijau | `release`, `e-pop` | Selesai |
 
 ### I. Inspektor
 
@@ -269,7 +270,7 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | G9 | Hapus rencana | Geser | Langkah keluar berurutan, keadaan kosong kembali | `quick` | Selesai |
 | G10 | Langkah | Santai | Latar terang 3% | `calm-in/out` | Selesai |
 
-### A. Log Audit dan Status Sistem
+### A. Log Audit dan Pengaturan
 
 | Kode | Elemen | Jenis | Gerakan | Token | Status |
 |---|---|---|---|---|---|
@@ -280,7 +281,7 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | A5 | Baris | Santai | Latar memudar masuk | `calm-in/out` | Selesai |
 | A6 | Log dikosongkan | Geser | Baris memudar dari bawah, total paling lama 300 ms, lalu A1 | `quick` | Selesai |
 | A7 | Data dimuat | berulang | Baris rangka berkilau. Hanya tampil jika lebih dari 200 ms | 1.400 ms | Selesai |
-| A8 | Status Sistem dibuka | Geser | Baris masuk 36 px dari arah halamannya, berurutan dengan jeda 30 ms | `slide`, `e-glide` | Selesai |
+| A8 | Pengaturan dibuka | Geser | Baris masuk 36 px dari arah halamannya, berurutan dengan jeda 30 ms | `slide`, `e-glide` | Selesai |
 | A9 | Lencana status berubah | Ketuk | Skala 0,8 ke 1 dengan warna baru | `slide`, `e-pop` | Selesai |
 
 ### N. Spotlight, dialog, dan notifikasi
@@ -298,6 +299,7 @@ Urutan halaman mengikuti bilah bawah: Halaman PDF, Konversi, Konten, Agen, Log A
 | N9 | Dialog ditutup | Geser | Skala ke 0,94, turun 8 px, dan memudar bersama latar | `quick`, `e-in` | Selesai |
 | N10 | Klik di luar dialog konfirmasi | Ketuk | Kotak berdenyut 1,03 sekali. Dialog tidak tertutup | `base` | Selesai |
 | N11 | Ikon dialog | Geser | Panah simpan turun sekali. Tanda seru bergoyang sekali | 620 ms | Selesai |
+| N12 | Latar di belakang jendela | Geser | Halaman menjadi buram dan sedikit redup selama ada pencarian, Pusat kontrol, dialog, atau dialog Windows di atasnya. Bilah judul tetap tajam, karena tombol jendelanya masih berfungsi. Nilai buramnya tetap; yang dianimasikan hanya opasitasnya | `base`, `e-glide` | Selesai |
 
 ### K. Keyboard dan gulir
 
@@ -473,6 +475,7 @@ L2, animasi berulang saat diperkecil, dan bagian 7 butir 6 diperiksa di aplikasi
 | F11 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | F12 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | F13 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
+| F14 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | I1 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | I2 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | I3 | [x] | – | [x] | – | [x] | [x] | Selesai |
@@ -511,6 +514,7 @@ L2, animasi berulang saat diperkecil, dan bagian 7 butir 6 diperiksa di aplikasi
 | N9 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | N10 | [x] | [x] | [x] | – | [x] | [x] | Selesai |
 | N11 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
+| N12 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | K1 | [x] | – | [x] | [x] | [x] | [x] | Selesai |
 | K2 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |
 | K3 | [x] | [x] | [x] | [x] | [x] | [x] | Selesai |

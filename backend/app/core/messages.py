@@ -95,7 +95,7 @@ MESSAGES: Dict[str, Message] = {
     "FOLDER_MISSING": Message(
         "Folder tidak ditemukan", "Folder “{folder}” tidak ditemukan. Pilih folder kerja lain."),
     "PATH_BLOCKED": Message(
-        "Lokasi tidak diizinkan", "Lokasi itu tidak ada atau berada di luar folder yang diizinkan. Pilih folder lain. Daftarnya ada di Status Sistem."),
+        "Lokasi tidak diizinkan", "Lokasi itu tidak ada atau berada di luar folder yang diizinkan. Pilih folder lain. Daftarnya ada di Pengaturan > Privasi."),
     "DISK_ERROR": Message(
         "Disk tidak bisa dibaca atau ditulis", "Berkas tidak bisa dibaca atau ditulis. Periksa ruang disk dan izin foldernya, lalu coba lagi."),
     "NAME_TAKEN": Message(

@@ -8,7 +8,7 @@ from pathlib import Path
 
 STATIC = Path(__file__).parents[1] / "app" / "static"
 HTML, CSS, MOTION_CSS = ((STATIC / name).read_text(encoding="utf-8") for name in ("index.html", "styles.css", "motion.css"))
-SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "sheets.js", "macos.js", "desktop.js")}
+SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "sheets.js", "macos.js", "settings.js", "desktop.js")}
 SPEC = (STATIC.parents[2] / "docs" / "MOTION_SPEC.md").read_text(encoding="utf-8")
 RULES = re.sub(r"/\*.*?\*/", "", MOTION_CSS, flags=re.S)
 TOKENS = dict(re.findall(r"--([me]-[\w-]+):([^;}]+)", RULES[RULES.index(":root{"):RULES.index("[data-motion")]))
@@ -105,6 +105,6 @@ def test_every_code_of_the_spec_has_a_result():
     """No code may be forgotten: section 4 lists them, section 8 says how each one was checked."""
     listed, results = SPEC[SPEC.index("## 4."):SPEC.index("## 5.")], SPEC[SPEC.index("## 8."):]
     codes = re.findall(r"^\| ([A-Z]\d+) \|", listed, re.M)
-    assert len(codes) == len(set(codes)) == 134
+    assert len(codes) == len(set(codes)) == 136
     assert re.findall(r"^\| ([A-Z]\d+) \|", results, re.M) == codes
     assert not re.search(r"\| (?:Baru|Ubah|Ada)\b[^|]*\|$", listed, re.M)

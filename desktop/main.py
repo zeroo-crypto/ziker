@@ -9,6 +9,7 @@ import os
 import sys
 import threading
 import time
+import winreg
 from ctypes import wintypes
 from pathlib import Path
 from urllib.parse import urlencode
@@ -149,6 +150,16 @@ def window_size(saved: dict) -> dict:
     }
 
 
+def is_dark(theme) -> bool:
+    if theme != "system":
+        return theme == "dark"
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+            return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+    except OSError:
+        return False
+
+
 def page_address(server_url: str, saved: dict) -> str:
     """The page gets its preferences in the address, so it is drawn in the right theme from the start."""
     preferences = {key: saved[key] for key, allowed in PREFERENCES.items() if saved.get(key) in allowed}
@@ -226,7 +237,7 @@ def main() -> None:
     bridge = Bridge(results)
     settings = paths.load_settings()
     saved = settings.get("window", {})
-    background = BACKGROUND.get(settings.get("theme"), BACKGROUND["light"])
+    background = BACKGROUND["dark" if is_dark(settings.get("theme")) else "light"]
     window = webview.create_window(
         TITLE,
         html=f"<!DOCTYPE html><html><body style='margin:0;background:{background}'></body></html>",

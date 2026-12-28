@@ -172,7 +172,8 @@ def test_unknown_result_is_an_error(results):
 def test_page_can_only_call_the_agreed_functions(results):
     public = {name for name in dir(Bridge(results)) if not name.startswith("_")}
     assert public == {
-        "save_result", "reveal", "pick_folder", "set_setting", "window_minimize", "window_toggle_max", "window_close"
+        "save_result", "reveal", "pick_folder", "set_setting", "window_minimize", "window_toggle_max", "window_close",
+        "save_folder", "pick_save_folder", "forget_save_folder", "open_data_folder",
     }
 
 
@@ -365,6 +366,43 @@ def test_a_swipe_or_the_back_button_cannot_leave_the_page():
     assert not desktop_main.leaves_page("about:blank", f"{url}/?app=1", url) and not desktop_main.leaves_page(f"{url}/?app=1", f"blob:{url}/1", url)
     source = Path(desktop_main.__file__).read_text(encoding="utf-8")
     assert "IsSwipeNavigationEnabled = False" in source and "NavigationStarting += stay_on_page" in source
+
+
+class FakeDialogs:
+    def __init__(self, *answers):
+        self.answers, self.started_in = list(answers), []
+
+    def create_file_dialog(self, kind, directory="", **_):
+        self.started_in.append(directory)
+        return self.answers.pop(0)
+
+
+def test_the_save_dialog_starts_in_the_chosen_folder(data_dir, tmp_path):
+    chosen, used = tmp_path / "Hasil", tmp_path / "Lain"
+    chosen.mkdir(), used.mkdir()
+    results = ResultStore(tmp_path / "r")
+    bridge = Bridge(results)
+    bridge._folder = used
+    bridge._window = FakeDialogs([str(chosen)], None, None, None)
+    assert bridge.save_folder() == {"path": None} and bridge.pick_save_folder() == {"path": str(chosen)}
+
+    def start_folder():
+        path = results.new_file()
+        path.write_bytes(b"x")
+        bridge.save_result(results.add(path, "a.pdf"), "a.pdf")
+        return bridge._window.started_in[-1]
+
+    assert start_folder() == str(chosen)
+    chosen.rmdir()  # for example a USB stick that was taken out
+    assert start_folder() == str(used)
+    assert bridge.forget_save_folder() == {"path": None} and start_folder() == str(used)
+
+
+def test_theme_can_follow_windows(monkeypatch):
+    assert desktop_main.is_dark("dark") and not desktop_main.is_dark("light") and not desktop_main.is_dark(None)
+    for light, dark in ((0, True), (1, False)):
+        monkeypatch.setattr(desktop_main.winreg, "QueryValueEx", lambda key, name, light=light: (light, 4))
+        assert desktop_main.is_dark("system") is dark
 
 
 def test_results_for_word_and_excel_have_their_own_type_in_the_save_dialog():

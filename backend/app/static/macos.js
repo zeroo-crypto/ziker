@@ -6,46 +6,51 @@
   const dialogOpen = () => $(".modal-overlay:not(.hidden)");
 
   // --- Pusat kontrol ---
-  // Setiap tombol: ubah tampilan, tampilkan keadaannya, lalu ingat. apply(nilai, saat dibuka).
-  function toggle(button, key, [on, off], start, apply) {
-    const set = (value, first = false) => {
-      apply(value, first);
-      button.classList.toggle("on", value);
-      button.setAttribute("aria-pressed", String(value));
-      swap($(".cc-state", button), value ? "Nyala" : "Mati"); // M10
-    };
-    let value = prefs.get(key) ? prefs.get(key) === on : start;
-    set(value, true);
-    button.addEventListener("click", () => { value = !value; set(value); prefs.set(key, value ? on : off); });
-  }
   let magnify = true;
   const setTheme = dark => { root.dataset.theme = dark ? "dark" : "light"; };
-  toggle(byId("btn-toggle-theme"), "theme", ["dark", "light"], false, (dark, first) => (first ? setTheme(dark) : crossfade(setTheme, dark))); // L3
-  toggle(byId("btn-toggle-layout"), "layout", ["icons", "list"], false, setLayout);
-  toggle(byId("btn-toggle-dock"), "dock_magnify", ["on", "off"], true, on => { magnify = on; });
-
-  // L6: gerak mengikuti "Efek animasi" di Windows, kecuali pengguna memilih sendiri di sini.
-  const MOTIONS = { system: "Ikuti Windows", full: "Penuh", reduced: "Dikurangi" };
-  const btnMotion = byId("btn-toggle-motion");
-  function chooseMotion(choice) {
-    setMotion(choice);
-    btnMotion.classList.toggle("on", !reduced());
-    swap($(".cc-state", btnMotion), choice === "system" && reduced() ? "Windows: mati" : MOTIONS[choice]);
-  }
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => root.dataset.theme === "dark";
+  const paint = (choice, first) => {
+    const dark = choice === "dark" || (choice === "system" && systemDark.matches);
+    if (first) setTheme(dark); else if (dark !== isDark()) crossfade(setTheme, dark); // L3
+  };
+  makeSetting("theme", ["system", "light", "dark"], "light", paint);
+  makeSetting("layout", ["list", "icons"], "list", (value, first) => setLayout(value === "icons", first));
+  makeSetting("dock_magnify", ["on", "off"], "on", value => { magnify = value === "on"; });
+  makeSetting("reveal", ["on", "off"], "off", () => {});
+  // L6: gerak mengikuti "Efek animasi" di Windows, kecuali pengguna memilih sendiri.
   const askedMotion = prefs.get("motion");
-  chooseMotion(askedMotion in MOTIONS ? askedMotion : "system");
-  const saveMotion = choice => { chooseMotion(choice); prefs.set("motion", choice); };
-  btnMotion.addEventListener("click", () => {
+  makeSetting("motion", ["system", "full", "reduced"], "system", choice => setMotion(choice));
+  systemDark.addEventListener("change", () => { paint(SETTINGS.theme.value); SETTINGS.theme.tell(); });
+  systemMotion.addEventListener("change", () => SETTINGS.motion.tell());
+
+  /** Ubin: state(nilai) membalas [menyala, teksnya], next(nilai) membalas nilai sesudah diketuk. */
+  function tile(id, key, state, next) {
+    const button = byId(id), setting = SETTINGS[key];
+    button.addEventListener("click", () => setting.set(next(setting.value)));
+    setting.watch(value => {
+      const [on, text] = state(value);
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", String(on));
+      swap($(".cc-state", button), text); // M10
+    });
+  }
+  const onOff = on => [on, on ? "Nyala" : "Mati"];
+  const darkNow = value => value === "dark" || (value === "system" && systemDark.matches);
+  tile("btn-toggle-theme", "theme", value => [darkNow(value), value === "system" ? "Ikuti Windows" : onOff(value === "dark")[1]], value => (darkNow(value) ? "light" : "dark"));
+  tile("btn-toggle-layout", "layout", value => onOff(value === "icons"), value => (value === "icons" ? "list" : "icons"));
+  tile("btn-toggle-dock", "dock_magnify", value => onOff(value === "on"), value => (value === "on" ? "off" : "on"));
+  const MOTIONS = { system: "Ikuti Windows", full: "Penuh", reduced: "Dikurangi" };
+  tile("btn-toggle-motion", "motion", value => [!reduced(), value === "system" && reduced() ? "Windows: mati" : MOTIONS[value]], value => {
     const order = Object.keys(MOTIONS);
-    saveMotion(order[(order.indexOf(motionChoice) + 1) % order.length]);
+    return order[(order.indexOf(value) + 1) % order.length];
   });
-  systemMotion.addEventListener("change", () => chooseMotion(motionChoice));
   // Sekali saja: tanpa ini, aplikasi terasa kaku dan tidak ada yang menjelaskan sebabnya.
   if (!askedMotion && reduced()) addEventListener("load", () => setTimeout(() => {
     if (motionChoice !== "system") return;
     prefs.set("motion", "system");
-    showToast("Efek animasi di Windows mati, jadi aplikasi ikut mengurangi gerak. Pilihan ini ada juga di Pusat kontrol.", "info", "Animasi dikurangi",
-      { label: "Nyalakan animasi", run: () => saveMotion("full") });
+    showToast("Efek animasi di Windows mati, jadi aplikasi ikut mengurangi gerak. Pilihan ini ada juga di Pengaturan.", "info", "Animasi dikurangi",
+      { label: "Nyalakan animasi", run: () => SETTINGS.motion.set("full") });
   }, 900));
 
   const cc = byId("control-center");
@@ -53,6 +58,7 @@
   const setCc = on => {
     if (on === isOpen(cc)) return;
     btnCc.setAttribute("aria-expanded", String(on));
+    veil("control", on);
     if (on) { // M7
       appear(cc, { transform: "translateY(-12px) scale(.8)" }, { time: "window", ease: "spring" });
       cascade($$(".cc-tile", cc), { transform: "translateY(-14px)" }, { ease: "spring" });
@@ -118,6 +124,7 @@
     theme: () => byId("btn-toggle-theme").click(),
     layout: () => byId("btn-toggle-layout").click(),
     inspector: toggleInspector,
+    settings: name => openSettings(name),
     page: key => showPage(key),
     tool: key => openTool(key),
     next: () => showPage(pageKeys[(pageKeys.indexOf(page) + 1) % pageKeys.length]),
@@ -178,6 +185,7 @@
       spotInput.value = "";
       renderSpot();
       spot.classList.remove("hidden");
+      veil("search", true);
       settle(spot);
       enter(spotBox, { transform: "translateY(-16px) scale(.9)" }, { ease: "spring" }); // N1
       select(0, true);
@@ -187,6 +195,7 @@
   function closeSpot() { // N2. Latarnya ikut menunggu sampai kotaknya selesai pergi.
     if (!isOpen(spot)) return;
     vanish(spot, { opacity: 1 });
+    veil("search", false);
     leave(spotBox, { transform: "scale(.98)" });
   }
   byId("dock-spot").addEventListener("click", openSpot);
@@ -223,7 +232,7 @@
     if (e.key === "Escape") return closeTopLayer();
     if (dialogOpen()) return;
     if (e.ctrlKey && !e.altKey && !e.shiftKey) {
-      const shortcut = { Tab: run.next, k: openSpot, o: run.open, Enter: run.run }[e.key.length > 1 ? e.key : e.key.toLowerCase()]
+      const shortcut = { Tab: run.next, k: openSpot, o: run.open, Enter: run.run, ",": () => openSettings("look") }[e.key.length > 1 ? e.key : e.key.toLowerCase()]
         || (pageKeys[e.key - 1] && (() => showPage(pageKeys[e.key - 1])));
       if (!shortcut) return;
       e.preventDefault();

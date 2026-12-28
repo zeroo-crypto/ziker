@@ -24,6 +24,36 @@ const prefs = {
   }
 };
 
+/** Pilihan pengguna. Diisi macos.js, dipakai Pusat kontrol dan halaman Pengaturan, jadi keduanya selalu sama. */
+const SETTINGS = {};
+function makeSetting(key, values, fallback, apply) {
+  const saved = prefs.get(key), watchers = [];
+  const setting = SETTINGS[key] = {
+    value: values.includes(saved) ? saved : fallback,
+    set(value) {
+      if (value === setting.value) return;
+      setting.value = value;
+      apply(value, false);
+      prefs.set(key, value);
+      setting.tell();
+    },
+    tell: () => watchers.forEach(watcher => watcher(setting.value, false)),
+    watch(watcher) { watchers.push(watcher); watcher(setting.value, true); }
+  };
+  apply(setting.value, true);
+  return setting;
+}
+
+// --- Latar buram selama ada jendela di atas halaman (N12) ---
+const above = new Set();
+/** name: siapa yang membukanya. Buramnya baru hilang setelah semuanya tertutup. */
+function veil(name, on) {
+  if (on) above.add(name); else above.delete(name);
+  const el = byId("veil");
+  el.classList.toggle("deep", above.has("dialog") || above.has("windows"));
+  if (above.size > 0 !== isOpen(el)) (above.size ? appear(el, {}, { time: "base" }) : vanish(el, {}, { time: "base", ease: "out" }));
+}
+
 // --- Permintaan ke server lokal ---
 // Token sesi ditulis server ke halaman ini. Tanpa token, setiap /api/* membalas 401.
 const SESSION_TOKEN = $('meta[name="zeroo-token"]')?.content || "";
@@ -150,6 +180,7 @@ function letDrag(toast) {
 function openDialog(modal, firstFocus) {
   const before = document.activeElement, box = $(".modal-box", modal);
   appear(modal, {}, { time: "slide" });
+  veil("dialog", true);
   enter(box, { transform: "translateY(18px) scale(.88)" }, { time: "window", ease: "spring" });
   const behind = $$(".app-main,.dock,.menu,#btn-cc"); // tombol jendela tetap bisa ditekan
   const stay = e => { // fokus berputar di dalam dialog
@@ -165,6 +196,7 @@ function openDialog(modal, firstFocus) {
     document.removeEventListener("keydown", stay);
     leave(box, { transform: "translateY(8px) scale(.94)" });
     vanish(modal);
+    veil("dialog", false);
     behind.forEach(el => { el.inert = false; });
     before?.focus?.();
   };
@@ -323,7 +355,8 @@ function showPage(next, nextTool = null, pushed = false) {
   if (TOOL_PAGES.includes(page)) showTool(nextTool || lastTool[page], arriving ? { arriving, trail: pushed ? 0 : side } : { side, pushed });
   if (page === "history") loadAuditLog();
   if (page === "system") {
-    if (arriving) $$(".status-item").forEach((row, i) => enter(row, { transform: `translateX(${36 * side}px)` }, { delay: i * ms("gap-row") })); // A8
+    window.placeSettings?.();
+    if (arriving) $$(".status-item").filter(shown).forEach((row, i) => enter(row, { transform: `translateX(${36 * side}px)` }, { delay: i * ms("gap-row") })); // A8
     loadSystemHealth();
   }
   prefs.set("page", page);
@@ -1365,10 +1398,10 @@ async function clearAuditLog() {
   }
 }
 
-// --- Status Sistem ---
+// --- Pengaturan: keadaan mesin dan batas folder ---
 async function loadSystemHealth() {
   try {
-    const { app_name, version, privacy, engines, sandbox } = await (await request("/api/system/health")).json();
+    const { version, privacy, engines, sandbox } = await (await request("/api/system/health")).json();
     const set = (id, text, tone = "") => {
       const el = byId(id), className = `val ${tone}`.trim();
       if (el.className === className && el.textContent === text) return;
@@ -1378,7 +1411,7 @@ async function loadSystemHealth() {
     };
     set("sys-airgap", privacy.air_gap_mode ? "Aktif" : "Tidak aktif", privacy.air_gap_mode ? "ok" : "err");
     set("sys-cloud", privacy.allow_cloud_ai ? "Diizinkan" : "Diblokir", privacy.allow_cloud_ai ? "err" : "");
-    set("sys-app", `${app_name} ${version}`);
+    set("sys-app", `Versi ${version}`);
     set("sys-pymupdf", `Siap (${engines.pymupdf_version})`, "ok");
     const word = engines.office_conversion.can_convert_office_to_pdf;
     set("sys-office", word ? "Siap (.docx)" : "Tidak tersedia", word ? "ok" : "err");
@@ -1386,12 +1419,10 @@ async function loadSystemHealth() {
     show(byId("sys-ocr-note"), !engines.ocr_available);
     set("sys-workspace", sandbox.workspace_root);
     set("sys-allowed-roots", sandbox.allowed_roots.join("\n"));
-    fadeTo(byId("system-error"), false);
-    fadeTo(byId("system-grid"), true);
+    reveal(byId("system-error"), false);
   } catch (error) {
-    $("p", byId("system-error")).textContent = error.message;
-    fadeTo(byId("system-grid"), false);
-    fadeTo(byId("system-error"), true);
+    $("p", byId("system-error")).textContent = `Keadaannya tidak bisa dibaca. ${error.message}`;
+    reveal(byId("system-error"), true);
   }
 }
 

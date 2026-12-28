@@ -28,7 +28,7 @@ Buka **Setelan Windows > Aplikasi > Aplikasi terinstal**, lalu copot ZIKer. Anda
 | Konten | Watermark, nomor halaman, ekstrak teks, metadata, tanda tangan, isi formulir, sensor permanen, kunci dan buka kunci dengan kata sandi |
 | Agen | Menjalankan perintah tertulis pada semua dokumen di sebuah folder |
 | Log Audit | Catatan operasi yang pernah dijalankan |
-| Status Sistem | Mesin yang tersedia di komputer ini |
+| Pengaturan | Tampilan, berkas, privasi, mesin yang tersedia, dan informasi aplikasi (`Ctrl+,`) |
 
 Dua program tambahan bersifat pilihan dan tidak ikut terpasang:
 

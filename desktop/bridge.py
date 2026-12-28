@@ -4,6 +4,7 @@ ZIKer — The only functions the page may call in the desktop application
 Names starting with an underscore are not visible to JavaScript.
 """
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -25,9 +26,10 @@ FILE_TYPES = {
 }
 # What the page may remember between starts. The page reads them from its address (see desktop/main.py).
 PREFERENCES = {
-    "theme": ("light", "dark"),
+    "theme": ("system", "light", "dark"),
     "motion": ("system", "full", "reduced"),
     "dock_magnify": ("on", "off"),
+    "reveal": ("on", "off"),
     "layout": ("list", "icons"),
     "page": ("pages", "convert", "content", "agent", "history", "system"),
 }
@@ -54,7 +56,7 @@ class Bridge:
         file_types = [FILE_TYPES[suffix]] if suffix in FILE_TYPES else []
         chosen = self._window.create_file_dialog(
             webview.FileDialog.SAVE,
-            directory=str(self._folder if self._folder.is_dir() else Path.home()),
+            directory=str(next(folder for folder in (self._chosen_folder(), self._folder, Path.home()) if folder and folder.is_dir())),
             save_filename=name,
             file_types=[*file_types, "Semua berkas (*.*)"],
         )
@@ -78,6 +80,31 @@ class Bridge:
         self._saved[result_id] = target
         self._results.discard(result_id)
         return {"status": "saved", "path": str(target), "message": "Berkas tersimpan."}
+
+    @staticmethod
+    def _chosen_folder() -> Path | None:
+        """The folder of Pengaturan > Berkas. A folder that no longer exists, such as a USB stick, is passed over."""
+        folder = paths.load_settings().get("save_folder")
+        return Path(folder) if isinstance(folder, str) and folder else None
+
+    def save_folder(self) -> dict:
+        folder = self._chosen_folder()
+        return {"path": str(folder) if folder else None}
+
+    def pick_save_folder(self) -> dict:
+        """Asks for the folder in which the save dialog starts."""
+        start = self._chosen_folder() or self._folder
+        chosen = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=str(start if start.is_dir() else Path.home()))
+        if chosen:
+            paths.save_settings({"save_folder": chosen if isinstance(chosen, str) else chosen[0]})
+        return self.save_folder()
+
+    def forget_save_folder(self) -> dict:
+        paths.save_settings({"save_folder": None})
+        return self.save_folder()
+
+    def open_data_folder(self) -> None:
+        os.startfile(paths.data_dir())
 
     def reveal(self, key: str) -> dict:
         """Selects a file in File Explorer: a saved result, by result_id, or a file the agent made, by path."""

@@ -12,7 +12,7 @@ from backend.app.engine.pdf.pymupdf_engine import PAGES_AT_ONCE
 
 STATIC = Path(__file__).parents[1] / "app" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
-SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "sheets.js", "macos.js", "desktop.js")}
+SCRIPTS = {name: (STATIC / name).read_text(encoding="utf-8") for name in ("motion.js", "app.js", "pages.js", "sheets.js", "macos.js", "settings.js", "desktop.js")}
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
 MOTION_CSS = (STATIC / "motion.css").read_text(encoding="utf-8")
 EVERYTHING = {"index.html": HTML, "styles.css": CSS, "motion.css": MOTION_CSS, **SCRIPTS}
@@ -33,7 +33,7 @@ def test_each_tool_is_on_exactly_one_page():
 def test_there_is_one_window():
     assert HTML.count('class="light ') == 3  # one set of red, yellow, green
     assert HTML.count('class="dock"') == 1
-    shell = HTML[HTML.index('<div class="shell"'):HTML.index("</nav>")]
+    shell = HTML[HTML.index('<div class="shell"'):HTML.index('<div id="veil"')]
     assert 'class="menubar"' in shell and 'class="dock"' in shell
     for gone in ("wallpaper", 'class="window', "data-drag", "data-win=", "titlebar"):
         assert gone not in HTML + CSS, gone
@@ -99,10 +99,33 @@ def test_passwords_are_hidden_and_sent_as_typed():
 
 
 def test_parts_made_by_the_script_do_not_share_a_class_with_a_page():
-    """The sheet of the redaction tool was called like the pages Log Audit and Status Sistem, and shrank both."""
+    """The sheet of the redaction tool was called like the page Log Audit, and shrank it."""
     sections = {name for names in re.findall(r'<section[^>]*class="([^"]+)"', HTML) for name in names.split()}
     made = {name for names in re.findall(r'class="([^"$]+)"', SCRIPTS["sheets.js"]) for name in names.split()}
     assert "sheet-page" in sections and "sheet-leaf" in made and not sections & made
+
+
+def test_settings_have_every_part_and_the_same_choices_as_the_program():
+    from desktop.bridge import PREFERENCES
+
+    parts = re.findall(r'class="set-tab[^"]*" data-set="(\w+)"', HTML)
+    assert parts == ["look", "files", "privacy", "engines", "about"] == re.findall(r'id="set-(\w+)" class="set-pane', HTML)
+    for key, buttons in re.findall(r'data-choice="(\w+)"[^>]*>(.*?)</div>', HTML):
+        assert tuple(re.findall(r'value="(\w+)"', buttons)) == PREFERENCES[key], key
+    for key in re.findall(r'data-switch="(\w+)"', HTML):
+        assert PREFERENCES[key] == ("on", "off"), key
+    assert all(f'makeSetting("{key}"' in SCRIPTS["macos.js"] for key in PREFERENCES if key != "page")
+
+
+def test_information_for_a_report_has_no_folder_and_no_name():
+    copied = SCRIPTS["settings.js"][SCRIPTS["settings.js"].index("copyText(["):SCRIPTS["settings.js"].index('].join("\\n")')]
+    assert "sys-app" in copied and "sys-workspace" not in copied and "sys-allowed-roots" not in copied and "save-folder" not in copied
+
+
+def test_the_page_blurs_behind_everything_that_opens_above_it():
+    assert re.search(r"\.veil\{[^}]*backdrop-filter:blur", CSS) and 'id="veil"' in HTML
+    for name, file in (("dialog", "app.js"), ("search", "macos.js"), ("control", "macos.js"), ("windows", "desktop.js")):
+        assert SCRIPTS[file].count(f'veil("{name}"') >= 1, name
 
 
 def test_page_pictures_are_asked_in_the_size_the_server_gives():
