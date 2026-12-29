@@ -1,4 +1,4 @@
-# ZEROo Local Document Agent — Architecture Blueprint
+# ZIKer — Architecture Blueprint
 
 > **Status:** APPROVED (Phase 0)  
 > **Classification:** Core System Architecture  
@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary & Core Philosophy
 
-**ZEROo Local Document Agent** is a privacy-first, desktop/local-first document engineering and automation suite. It bridges two paradigms:
+**ZIKer** is a privacy-first, desktop/local-first document engineering and automation suite. It bridges two paradigms:
 1. **Document Toolbox (Deterministic Layer):** A high-performance, verifiable document processing engine offering iLovePDF-grade capabilities (merge, split, compress, watermark, rotate, OCR, convert) operating 100% offline.
 2. **AI Agent (Orchestration Layer):** A natural-language planning and orchestration layer that turns high-level human intents (e.g., *"Find all PDFs over 20MB in Downloads, compress them, and sort by date"*) into verifiable, executable, and reversible tool execution plans.
 
@@ -138,7 +138,7 @@ The agent does not touch documents directly. It acts strictly as a **Planner & T
 
 ## 4. Verification Framework
 
-Every tool registered in ZEROo must declare:
+Every tool registered in ZIKer must declare:
 1. `PreConditions(params)`: Validates input file existence, permissions, and magic numbers (`%PDF-1.x`).
 2. `Execute(params) -> Result`: Deterministic execution.
 3. `PostConditions(params, result) -> VerificationReport`:

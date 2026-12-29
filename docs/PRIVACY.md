@@ -1,4 +1,4 @@
-# ZEROo Local Document Agent — Privacy & Security Specification
+# ZIKer — Privacy & Security Specification
 
 > **Guiding Principle:** Local by Default, Zero Silent Egress, Explicit Consent Gates.
 

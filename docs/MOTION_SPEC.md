@@ -1,4 +1,4 @@
-# Spesifikasi animasi PDF Agent
+# Spesifikasi animasi ZIKer
 
 Pasangan dari `docs/PRD_APP_DESKTOP.md`. Setiap animasi punya kode. Sebuah kode selesai jika gerak masuk, gerak keluar, dan mode gerak dikurangi sudah diperiksa di layar.
 

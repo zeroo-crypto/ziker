@@ -1,10 +1,24 @@
-# ZIKer
+<p align="center"><img src="backend/app/static/icon.svg" width="96" alt=""></p>
 
-Aplikasi Windows untuk mengolah PDF. Semua dokumen diproses di komputer Anda dan tidak ada yang dikirim ke internet.
+<h1 align="center">ZIKer</h1>
+
+<p align="center">Aplikasi Windows untuk mengolah PDF. Semua dokumen diproses di komputer Anda dan tidak ada yang dikirim ke internet.</p>
+
+<p align="center"><a href="https://github.com/zeroo-crypto/ziker/releases/latest"><b>Unduh ZIKer untuk Windows</b></a></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gambar/ziker-gelap.png">
+  <img src="docs/gambar/ziker-terang.png" alt="ZIKer sedang menyusun ulang halaman sebuah PDF">
+</picture>
+
+- **24 alat PDF** dalam satu aplikasi: gabungkan, pisahkan, kompres, konversi, tanda tangan, sensor, dan lainnya.
+- **Bekerja tanpa internet.** Tidak perlu akun.
+- **Agen** yang menjalankan perintah tertulis pada semua dokumen di sebuah folder.
+- Tampilan terang dan gelap.
 
 ## Memasang aplikasi
 
-1. Jalankan `ZIKer-<versi>-setup.exe`. Tidak perlu hak administrator dan tidak perlu Python.
+1. Unduh `ZIKer-<versi>-setup.exe` dari [halaman rilis](https://github.com/zeroo-crypto/ziker/releases/latest), lalu jalankan. Tidak perlu hak administrator dan tidak perlu Python.
 2. Buka **ZIKer** dari Start Menu. Pintasan desktop bisa dipilih saat memasang.
 
 Perlu Windows 10 versi 1809 atau lebih baru (64-bit) dan Microsoft Edge WebView2 Runtime. WebView2 sudah ada di Windows 11 dan di sebagian besar Windows 10. Jika belum ada, aplikasi memberi tahu saat dibuka.

@@ -1,4 +1,4 @@
-# ZEROo Local Document Agent — Deterministic Tool Registry
+# ZIKer — Deterministic Tool Registry
 
 > **Purpose:** Authoritative specification of all deterministic document processing tools, their Pydantic schemas, pre-flight conditions, and post-flight verifications.
 
@@ -32,7 +32,7 @@
 
 ## 2. Standard Tool Contract (Python Template)
 
-Every tool in ZEROo implements the `BaseDocumentTool` interface:
+Every tool in ZIKer implements the `BaseDocumentTool` interface:
 
 ```python
 from pydantic import BaseModel

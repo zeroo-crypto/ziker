@@ -1,4 +1,4 @@
-# Desain macOS untuk PDF Agent
+# Desain macOS untuk ZIKer
 
 - `PDF-Agent-macOS.figcraft`: berkas desain FigCraft dengan tiga halaman.
   - **Layar & prototipe**: 16 layar dan 6 keadaan Dock, saling terhubung. Mulai dari frame `01 Desktop`.

@@ -1,4 +1,4 @@
-# ZEROo Local Document Agent — Implementation Roadmap
+# ZIKer — Implementation Roadmap
 
 > **Lifecycle:** Phased Implementation Strategy  
 > **Rule:** Strict sequential gating. Phase $N+1$ cannot begin until Phase $N$ tests and verification gates pass.
@@ -9,7 +9,7 @@
 
 ```mermaid
 timeline
-    title ZEROo Engineering Roadmap
+    title ZIKer Engineering Roadmap
     Phase 0 : Workspace Inspection : Architecture & Decisions : Baseline Docs
     Phase 1 : Core Infrastructure : Path Sanitizer & Sandbox : Temp Manager & Logger
     Phase 2 : PDF Engine Toolbox : Merge, Split, Compress : Rotate, Watermark, Meta

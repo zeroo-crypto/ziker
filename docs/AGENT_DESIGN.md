@@ -1,4 +1,4 @@
-# ZEROo Local Document Agent — Agent Orchestration Design
+# ZIKer — Agent Orchestration Design
 
 > **Pattern:** Plan-and-Solve with Deterministic Tool Delegation & Strict Verification.
 

@@ -1,6 +1,6 @@
-# ZEROo Local Document Agent — Architecture Decision Records (ADR) & Decisions Log
+# ZIKer — Architecture Decision Records (ADR) & Decisions Log
 
-> **Context:** Architectural, Security, and Engineering decisions taken for ZEROo Local Document Agent.
+> **Context:** Architectural, Security, and Engineering decisions taken for ZIKer.
 
 ---
 
