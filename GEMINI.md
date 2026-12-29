@@ -5,4 +5,4 @@
 - **Catatan Proyek**: `01 - Conversations\`
 - **Master Index**: `[[Antigravity Master Memory Index (MOC)]]`
 
-Wajib membaca memori Obsidian sebelum merespons tugas terkait ZIKer.
+Wajib membaca memori Obsidian sebelum merespons tugas terkait ZIKer (dulu bernama `pdf agent`).

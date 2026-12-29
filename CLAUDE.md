@@ -6,6 +6,6 @@
 - **Master Memory Index**: `[[Antigravity Master Memory Index (MOC)]]`
 
 ## 📌 Panduan Khusus Claude Code
-1. Baca konteks arsitektur dan riwayat percakapan proyek ZIKer di Obsidian Vault sebelum mulai bekerja.
+1. Baca konteks arsitektur dan riwayat percakapan proyek ZIKer (dulu bernama `pdf agent`) di Obsidian Vault sebelum mulai bekerja.
 2. Jangan merusak atau menduplikasi fungsi yang sudah disepakati di sesi sebelumnya.
 3. Pertahankan standar kode yang konsisten dan jangan mengabaikan aturan yang telah disepakati bersama pengguna.
