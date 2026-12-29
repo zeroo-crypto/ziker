@@ -13,6 +13,7 @@ import pymupdf
 from PIL import Image
 
 from backend.app.core.exceptions import ToolExecutionError, VerificationError
+from backend.app.core.file_types import IMAGE_FORMATS
 from backend.app.core.path_sanitizer import PathSanitizer
 from backend.app.core.temp_manager import TempFileManager
 from backend.app.engine.base import ActionClass, BaseDocumentTool, ToolResult
@@ -558,7 +559,7 @@ class PyMuPDFEngine:
             for img_path in image_paths:
                 # Open with PIL to read dimensions and convert any format (including WebP) to clean image stream
                 try:
-                    with Image.open(img_path) as pil_img:
+                    with Image.open(img_path, formats=IMAGE_FORMATS) as pil_img:
                         # Convert palette or exotic modes to RGB / RGBA
                         if pil_img.mode not in ("RGB", "RGBA"):
                             pil_img = pil_img.convert("RGB")

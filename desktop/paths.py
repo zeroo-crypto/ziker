@@ -20,7 +20,7 @@ def data_dir() -> Path:
 @functools.cache
 def _named_folder(root: Path) -> Path:
     """
-    The folder is called ZIKer. Until version 0.1.0 the application was called ZEROo PDF Agent, so its
+    The folder is called ZIKer. Before that the application was called ZEROo PDF Agent, so its
     folder is renamed at the first start. While the old application is open that fails, and this session
     keeps using the old folder. The answer is remembered, so it cannot change while the application runs.
     """

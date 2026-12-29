@@ -53,7 +53,7 @@ Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; Check: KeepsOldIco
 Filename: "{app}\{#Name}.exe"; Description: "Buka {#Name}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-{ Until version 0.1.0 the application was called ZEROo PDF Agent, with an AppId of its own. }
+{ Before the name ZIKer the application was called ZEROo PDF Agent, with an AppId of its own. }
 const
   OldKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7B0C4D2E-5B7E-4C1B-9C55-2F0F6A3D81E4}_is1';
 

@@ -38,6 +38,7 @@ venv/
 .vscode/
 .idea/
 .claude/settings.local.json
+AGENTS.local.md
 
 # Dokumen contoh dan hasil olahan di folder utama
 /*.pdf

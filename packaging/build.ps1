@@ -14,13 +14,12 @@ $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6", "${env:ProgramFiles(x86)}\Inn
 if (-not $iscc) { throw 'Inno Setup 6 belum terpasang.' }
 
 # An environment of its own keeps unrelated packages of this computer out of the application.
-# The constraints give it the same versions that the tests on this computer use.
+# packaging\versions.txt fixes the versions, so an old library of this computer never ends up in the installer.
 if (-not (Test-Path $python)) {
     python -m venv "$root\build\venv"
     Assert-Success 'Membuat build\venv'
 }
-python -m pip freeze --disable-pip-version-check | Where-Object { $_ -match '^[\w.-]+==' } | Set-Content "$root\build\versions.txt" -Encoding ascii
-& $python -m pip install --quiet --disable-pip-version-check 'pyinstaller>=6.11,<7' -r "$root\requirements.txt" -c "$root\build\versions.txt"
+& $python -m pip install --quiet --disable-pip-version-check 'pyinstaller>=6.11,<7' -r "$root\requirements.txt" -c "$root\packaging\versions.txt"
 Assert-Success 'Memasang pustaka'
 
 Push-Location $root

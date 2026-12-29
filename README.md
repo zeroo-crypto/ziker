@@ -9,7 +9,7 @@ Aplikasi Windows untuk mengolah PDF. Semua dokumen diproses di komputer Anda dan
 
 Perlu Windows 10 versi 1809 atau lebih baru (64-bit) dan Microsoft Edge WebView2 Runtime. WebView2 sudah ada di Windows 11 dan di sebagian besar Windows 10. Jika belum ada, aplikasi memberi tahu saat dibuka.
 
-Sampai versi 0.1.0 aplikasi ini bernama ZEROo PDF Agent. Pemasang ZIKer mencopot versi lama itu, dan pengaturan serta log auditnya tetap dipakai.
+Sebelum bernama ZIKer, aplikasi ini bernama ZEROo PDF Agent. Pemasang ZIKer mencopot versi lama itu, dan pengaturan serta log auditnya tetap dipakai.
 
 ### Peringatan "Windows melindungi PC Anda"
 
@@ -66,7 +66,7 @@ python -m pip install -r requirements.txt
 
 ### Membuat pemasang
 
-Perlu [Inno Setup 6](https://jrsoftware.org/isinfo.php). Skrip ini memasang PyInstaller dan pustaka lain di `build\venv` saja, jadi memerlukan internet saat pertama kali dijalankan:
+Perlu [Inno Setup 6](https://jrsoftware.org/isinfo.php). Skrip ini memasang PyInstaller dan pustaka lain, dengan versi di `packaging/versions.txt`, di `build\venv` saja, jadi memerlukan internet saat pertama kali dijalankan:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1

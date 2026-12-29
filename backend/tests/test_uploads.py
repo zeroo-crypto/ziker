@@ -174,3 +174,11 @@ def test_temp_folder_is_empty_after_success_and_failure():
     upload("compress", "file", ["a.pdf"], b"bukan pdf", {})
     upload("compress", "file", ["a.bat"], TWO_PAGES, {})
     assert list(settings.temp_dir_path.glob("session_*")) == []
+
+
+def test_a_picture_is_read_as_what_its_name_says():
+    """Pillow recognizes a file by its content, and has readers for many old formats with known flaws."""
+    ico = io.BytesIO()
+    Image.new("RGB", (32, 32), "red").save(ico, "ICO")
+    response = client.post("/api/toolbox/images-to-pdf", files=[("files", ("foto.png", ico.getvalue(), "image/png"))])
+    assert response.json()["error"] == "IMAGE_UNREADABLE"

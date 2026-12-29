@@ -1,7 +1,7 @@
 # PDF AGENT - Agent Directives & Long-Term Memory
 
 ## 🧠 Pusat Otak & Memori di Obsidian Vault
-- **Vault Root**: `%USERPROFILE%\Documents\Obsidian Vault`
+- **Vault Root**: lihat `AGENTS.local.md` (hanya ada di komputer pengguna, tidak diunggah)
 - **Arsip Percakapan Proyek**: `01 - Conversations\`
 - **Master Memory Index**: `[[Antigravity Master Memory Index (MOC)]]`
 - **Hub Multi-AI**: `[[00 - Dashboard/AI Ecosystem & Multi-Model Hub|AI Ecosystem Hub]]`

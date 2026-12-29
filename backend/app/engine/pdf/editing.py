@@ -13,6 +13,7 @@ import pymupdf
 from PIL import Image
 
 from backend.app.core.exceptions import ToolExecutionError, VerificationError
+from backend.app.core.file_types import IMAGE_FORMATS
 from backend.app.core.temp_manager import TempFileManager
 from backend.app.engine.base import ToolResult
 from backend.app.engine.pdf.lock import one_at_a_time
@@ -84,7 +85,7 @@ class EditingEngine:
         total = PDFVerifier.require_readable(file_path)
         check_pages([only] if only else [], total)
         try:
-            with Image.open(image_path) as image:
+            with Image.open(image_path, formats=IMAGE_FORMATS) as image:
                 buffer = io.BytesIO()
                 image.convert("RGBA").save(buffer, "PNG")
         except (OSError, ValueError, SyntaxError) as error:
