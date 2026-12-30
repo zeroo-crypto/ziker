@@ -1,276 +1,278 @@
-# PRD: ZIKer versi aplikasi desktop
+# PRD: ZIKer as a desktop app
 
 | | |
 |---|---|
-| Produk | ZEROo PDF Agent, aplikasi desktop Windows |
-| Pelaksana | Claude Code, di folder proyek `pdf agent` |
-| Pasangan dokumen | `docs/MOTION_SPEC.md` (semua animasi, wajib dibaca bersama) |
-| Rujukan visual | `design/PDF-Agent-macOS.figcraft` dan tampilan web saat ini, untuk warna, ikon, dan komponen. Untuk susunan jendela, dokumen ini yang berlaku |
-| Kondisi kode | Diaudit 26 Desember 2026, commit `0d83a80` |
+| Product | ZEROo PDF Agent, a Windows desktop app |
+| Built by | Claude Code, in the project folder `pdf agent` |
+| Companion document | `docs/MOTION_SPEC.md` (all animations, must be read together with this one) |
+| Visual reference | `design/PDF-Agent-macOS.figcraft` and the current web interface, for colors, icons, and components. For the window layout, this document applies |
+| State of the code | Audited on December 26, 2026, commit `0d83a80` |
 
-## 1. Ringkasan
+This document was translated from Indonesian. The app's interface is in Indonesian, so the interface texts quoted here are translations of what the app shows.
 
-PDF Agent sekarang berjalan sebagai web di `http://localhost:8765`. Versi aplikasi membungkusnya menjadi program Windows yang dibuka dengan klik dua kali, tanpa terminal dan tanpa browser. Gaya macOS yang sudah ada dipertahankan, tetapi semuanya berada dalam **satu jendela**. Alat dibagi ke beberapa halaman, bukan ke jendela yang mengambang.
+## 1. Summary
 
-Pekerjaan ini punya empat bagian:
+PDF Agent currently runs as a web page at `http://localhost:8765`. The app version wraps it in a Windows program that opens with a double-click, without a terminal or a browser. The existing macOS style stays, but everything lives in **one window**. Tools are divided over several pages, not over floating windows.
 
-1. **Aplikasi**: satu jendela dengan enam halaman, dialog buka/simpan bawaan Windows, pemasang.
-2. **Animasi**: gerakan geser, ketuk, dan santai yang konsisten di setiap elemen, dirinci dalam 128 kode.
-3. **Bersih sejak awal**: tidak ada data contoh. Bagian yang belum pernah dipakai tampil kosong.
-4. **Perbaikan bug**: 16 masalah yang ditemukan saat audit, termasuk dua yang merusak hasil dan satu celah keamanan.
+The work has four parts:
 
-### Bukan bagian dari pekerjaan ini
+1. **App**: one window with six pages, the native Windows open and save dialogs, an installer.
+2. **Animation**: consistent slide, tap, and calm movements on every element, detailed in 128 codes.
+3. **Clean from the start**: no sample data. Parts that have never been used look empty.
+4. **Bug fixes**: 16 problems found during the audit, including two that damage results and one security hole.
 
-- Alat PDF baru di luar 15 yang sudah ada.
-- Versi macOS, Linux, Android, atau iOS.
-- Pembaruan otomatis, akun, sinkronisasi, telemetri, atau AI cloud.
-- Menulis ulang antarmuka ke React atau framework lain.
+### Not part of this work
 
-### Kode dalam dokumen ini
+- New PDF tools beyond the 15 that exist.
+- macOS, Linux, Android, or iOS versions.
+- Automatic updates, accounts, sync, telemetry, or cloud AI.
+- Rewriting the interface in React or another framework.
 
-`KT` keputusan teknis, `R` kebutuhan aplikasi, `E` keadaan kosong, `B` bug, `T` tahap kerja. Kode berawalan lain merujuk ke MOTION_SPEC.
+### Codes in this document
 
-## 2. Aturan yang tidak boleh dilanggar
+`KT` technical decision, `R` app requirement, `E` empty state, `B` bug, `T` work stage. Codes with other prefixes refer to MOTION_SPEC.
 
-1. Ikuti `CLAUDE.md`: baca riwayat proyek `pdf agent` di vault Obsidian sebelum mulai. **PRD ini ditulis tanpa akses ke vault itu.** Jika isinya bertentangan dengan PRD, berhenti dan tanyakan.
-2. Patuhi `docs/DECISIONS.md`: konfirmasi untuk tindakan merusak (ADR-003), log tanpa isi dokumen (ADR-004), mesin PDF terpisah dari agen (ADR-005).
-3. Tetap 100% luring. Tidak ada font, skrip, atau permintaan ke luar perangkat.
-4. Semua `id` elemen yang dipakai `app.js` dipertahankan, kecuali yang disebut dihapus di sini.
-5. Perintah `pdf agent`, `pdf restart`, dan `pdf agent test` tetap berfungsi. Versi web tetap bisa dijalankan.
-6. Jangan mengunggah `.env`, kunci, token, log, atau berkas sementara. Periksa `git status` sebelum setiap commit.
-7. Jangan memakai logo Apple, ikon bawaan macOS, atau font SF Pro. Ikon proyek ini buatan sendiri dan fontnya Inter.
-8. Jangan menandai pekerjaan selesai tanpa menjalankan pemeriksaan di bagian 10.
+## 2. Rules that must not be broken
 
-## 3. Keputusan teknis
+1. Follow `CLAUDE.md`: read the history of the `pdf agent` project in the Obsidian vault before starting. **This PRD was written without access to that vault.** If its contents conflict with the PRD, stop and ask.
+2. Follow `docs/DECISIONS.md`: confirmation for destructive actions (ADR-003), logs without document contents (ADR-004), PDF engine separate from the agent (ADR-005).
+3. Stay 100% offline. No fonts, scripts, or requests from outside the device.
+4. Keep every element `id` used by `app.js`, except those this document says to remove.
+5. The commands `pdf agent`, `pdf restart`, and `pdf agent test` keep working. The web version can still be run.
+6. Do not upload `.env`, keys, tokens, logs, or temporary files. Check `git status` before every commit.
+7. Do not use the Apple logo, built-in macOS icons, or the SF Pro font. This project's icons are its own and its font is Inter.
+8. Do not mark work as finished without running the checks in section 10.
 
-| Kode | Keputusan | Alasan |
+## 3. Technical decisions
+
+| Code | Decision | Reason |
 |---|---|---|
-| KT1 | **pywebview** sebagai jendela, **PyInstaller** mode *onedir* sebagai pembungkus, **Inno Setup** sebagai pemasang | Backend sudah Python. Tidak perlu menambah Rust atau proses pendamping. Menutup OPEN DECISION 01 (Opsi A). |
-| KT2 | **Satu jendela dengan enam halaman.** Tidak ada jendela di dalam jendela, tidak ada wallpaper, dan tidak ada panel mengambang. Isi memenuhi jendela. Bilah bawah berada **di dalam** jendela, menempel di tepi bawahnya, dan berpindah halaman | Keputusan pengguna, 26 Desember 2026, diperjelas saat rancangan T3 disetujui: satu jendela, satu set tombol, dan sekali kecilkan semuanya hilang. |
-| KT3 | Jendela **tanpa bingkai Windows**. Bilah menu menjadi bilah judul: tombol merah, kuning, hijau di ujung kirinya mengendalikan jendela aplikasi, dan area kosongnya untuk menggeser | Hanya ada satu set tombol jendela, jadi tidak membingungkan. |
-| KT4 | FastAPI tetap dipakai di `127.0.0.1` dengan **port acak** dan **token sesi** | API dan tes tidak perlu ditulis ulang, sekaligus menutup celah B1. |
-| KT5 | Data aplikasi di `%LOCALAPPDATA%\ZEROo\PDFAgent\` | Folder pemasangan sering tidak bisa ditulis, dan log tidak lagi tercampur dengan kode. |
+| KT1 | **pywebview** for the window, **PyInstaller** in *onedir* mode for packaging, **Inno Setup** for the installer | The backend is already Python. No need to add Rust or a companion process. Closes OPEN DECISION 01 (Option A). |
+| KT2 | **One window with six pages.** No windows inside the window, no wallpaper, and no floating panels. The content fills the window. The bottom bar is **inside** the window, attached to its bottom edge, and switches pages | User decision, December 26, 2026, clarified when the T3 design was approved: one window, one set of buttons, and minimizing once hides everything. |
+| KT3 | A window **without the Windows frame**. The menu bar becomes the title bar: the red, yellow, and green buttons at its left end control the app window, and its empty area is for dragging | There is only one set of window buttons, so it is not confusing. |
+| KT4 | FastAPI stays, on `127.0.0.1` with a **random port** and a **session token** | The API and tests don't have to be rewritten, and it closes hole B1. |
+| KT5 | App data in `%LOCALAPPDATA%\ZEROo\PDFAgent\` | The install folder is often not writable, and logs no longer mix with code. |
 
-Tauri dengan backend Python sebagai *sidecar* adalah alternatif KT1. Beralih hanya jika uji T1 gagal, dan tanyakan dulu.
+Tauri with the Python backend as a *sidecar* is the alternative to KT1. Switch only if test T1 fails, and ask first.
 
-Tambahkan KT1 sampai KT5 ke `docs/DECISIONS.md` sebagai ADR baru setelah T1 lolos.
+Add KT1 to KT5 to `docs/DECISIONS.md` as new ADRs after T1 passes.
 
-### 3.1 Susunan halaman
+### 3.1 Page layout
 
-| Urutan | Halaman | Isi |
+| Order | Page | Contents |
 |---|---|---|
-| 1 | **Halaman PDF** | Gabungkan, Pisahkan, Putar, Susun Ulang, Hapus Halaman, Ekstrak Halaman, Potong Tepi |
-| 2 | **Konversi** | Kompres, PDF ke Gambar, Gambar ke PDF, OCR Lokal, Word ke PDF, PDF ke Word, PDF ke Excel, Perbaiki PDF |
-| 3 | **Konten** | Watermark, Nomor Halaman, Metadata, Ekstrak Teks, Tanda Tangan, Isi Formulir, Sensor, Kunci PDF, Buka Kunci |
-| 4 | **Agen** | Perintah, rencana, dan hasil |
-| 5 | **Log Audit** | Riwayat operasi |
-| 6 | **Pengaturan** | Tampilan, berkas, privasi, mesin, dan tentang. Sampai 28 Desember 2026 halaman ini bernama Status Sistem |
+| 1 | **PDF Pages** | Merge, Split, Rotate, Reorder, Delete Pages, Extract Pages, Crop Margins |
+| 2 | **Convert** | Compress, PDF to Images, Images to PDF, Local OCR, Word to PDF, PDF to Word, PDF to Excel, Repair PDF |
+| 3 | **Content** | Watermark, Page Numbers, Metadata, Extract Text, Sign, Fill In Forms, Redact, Lock PDF, Unlock |
+| 4 | **Agent** | Command, plan, and results |
+| 5 | **Audit Log** | History of operations |
+| 6 | **Settings** | Appearance, files, privacy, engines, and about. Until December 28, 2026 this page was called System Status |
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│ ● ● ●  Halaman PDF  File Tampilan Alat Halaman   jam │  bilah menu = bilah judul
+│ ● ● ●  PDF Pages  File View Tools Page         clock │  menu bar = title bar
 ├───────────┬──────────────────────────┬───────────────┤
-│ alat di   │                          │               │
-│ halaman   │      alat yang dipilih   │   inspektor   │  isi, berganti
-│ ini       │                          │               │  per halaman
+│ tools on  │                          │               │
+│ this      │      selected tool       │   inspector   │  content, changes
+│ page      │                          │               │  per page
 ├───────────┴──────────────────────────┴───────────────┤
-│         [1] [2] [3] [4] [5] [6] | [cari]             │  bilah bawah (Dock)
+│         [1] [2] [3] [4] [5] [6] | [search]           │  bottom bar (Dock)
 └──────────────────────────────────────────────────────┘
 ```
 
-Aturan:
+Rules:
 
-1. Kelima belas alat tampil tepat satu kali. Pembagiannya sama dengan `data-category` yang sudah ada di `index.html`.
-2. Halaman 1 sampai 3 memakai tata letak yang sama: bilah sisi, panel alat, inspektor. Bilah sisi hanya memuat alat di halaman itu.
-3. Filter **Semua / Halaman / Konversi / Konten** di bilah alat dihapus, karena sudah digantikan oleh halaman.
-4. Setiap halaman mengingat alat terakhir, berkas, isian, hasil, dan posisi gulir selama aplikasi terbuka.
-5. Aplikasi terbuka di halaman terakhir yang dipakai. Pertama kali: Halaman PDF.
-6. Pencarian di bilah sisi mencari di semua halaman. Hasil dari halaman lain diberi nama halamannya, dan memilihnya langsung berpindah.
-7. Proses tetap berjalan saat pengguna pindah halaman. Ikon halaman di Dock menampilkan tanda kemajuan.
-8. Panel tidak bisa digeser, dikecilkan, atau ditutup sendiri. Hapus logika jendela dalam dari `macos.js`: `place`, `genie`, `openWin`, `closeWin`, `minWin`, `zoomWin`, dan penggeseran `[data-drag]`.
-9. `#tab-agent`, `#tab-history`, dan `#tab-system` tetap memakai `id` yang sama sebagai halaman. `#tab-toolbox` menampung tiga halaman alat.
-10. Versi web memakai susunan halaman yang sama. Tombol merah, kuning, hijau disembunyikan karena browser sudah punya tombolnya sendiri.
+1. All fifteen tools appear exactly once. The division is the same as the `data-category` already in `index.html`.
+2. Pages 1 to 3 use the same layout: sidebar, tool panel, inspector. The sidebar only lists the tools of that page.
+3. The **All / Pages / Convert / Content** filter in the toolbar is removed, because the pages replace it.
+4. Every page remembers its last tool, files, inputs, results, and scroll position while the app is open.
+5. The app opens on the last page used. The first time: PDF Pages.
+6. The search in the sidebar searches all pages. Results from other pages carry the name of their page, and choosing one goes straight there.
+7. A process keeps running when the user changes pages. The page's icon in the Dock shows a progress mark.
+8. Panels cannot be dragged, minimized, or closed on their own. Remove the inner window logic from `macos.js`: `place`, `genie`, `openWin`, `closeWin`, `minWin`, `zoomWin`, and `[data-drag]` dragging.
+9. `#tab-agent`, `#tab-history`, and `#tab-system` keep the same `id` as pages. `#tab-toolbox` holds the three tool pages.
+10. The web version uses the same page layout. The red, yellow, and green buttons are hidden because the browser already has its own.
 
-### 3.2 Struktur berkas baru
+### 3.2 New file structure
 
 ```
 desktop/
-  main.py            titik masuk aplikasi
-  bridge.py          fungsi yang boleh dipanggil dari JavaScript
-  server.py          menjalankan uvicorn di thread, port acak, token
-  paths.py           lokasi data aplikasi
+  main.py            app entry point
+  bridge.py          functions JavaScript may call
+  server.py          runs uvicorn in a thread, random port, token
+  paths.py           app data locations
 packaging/
-  pdf-agent.spec     konfigurasi PyInstaller
-  installer.iss      konfigurasi Inno Setup
-  Indonesian.isl     terjemahan pemasang
-  build.ps1          membuat aplikasi dan pemasangnya di folder dist
-  icon.ico           ikon lembar PDF dari Dock saat ini
+  pdf-agent.spec     PyInstaller configuration
+  installer.iss      Inno Setup configuration
+  Indonesian.isl     installer translation
+  build.ps1          builds the app and its installer in the dist folder
+  icon.ico           PDF sheet icon from the current Dock
 backend/app/static/
-  motion.css         token dan keyframe (lihat MOTION_SPEC)
-  motion.js          pembantu animasi (lihat MOTION_SPEC)
+  motion.css         tokens and keyframes (see MOTION_SPEC)
+  motion.js          animation helpers (see MOTION_SPEC)
 ```
 
-### 3.3 Jembatan ke Windows
+### 3.3 Bridge to Windows
 
-`bridge.py` hanya menyediakan fungsi berikut. Jangan menambah fungsi yang menjalankan perintah bebas.
+`bridge.py` only provides the functions below. Do not add functions that run arbitrary commands.
 
-| Fungsi | Perilaku |
+| Function | Behavior |
 |---|---|
-| `save_result(result_id, name)` | Membuka dialog Simpan. Menyalin hasil secara atomik. Mengembalikan `{status: "saved"/"canceled"/"error", path, message}`. |
-| `reveal(key)` | Menampilkan berkas di File Explorer. Hanya untuk berkas yang disimpan (`result_id`) atau dibuat agen (lokasinya) pada sesi ini. |
-| `pick_folder()` | Dialog pilih folder untuk agen. Folder yang dipilih ditambahkan ke daftar izin sesi. |
-| `window_minimize()`, `window_toggle_max()`, `window_close()` | Dipanggil oleh tombol kuning, hijau, dan merah. |
-| `set_setting(key, value)` | Hanya `theme`, `motion`, `dock_magnify`, `layout`, dan `page`. Halaman menerima nilainya lewat alamat saat dibuka, jadi `get_setting` tidak diperlukan. Ukuran jendela disimpan oleh `main.py`. |
+| `save_result(result_id, name)` | Opens the Save dialog. Copies the result atomically. Returns `{status: "saved"/"canceled"/"error", path, message}`. |
+| `reveal(key)` | Shows a file in File Explorer. Only for files saved (`result_id`) or made by the agent (their location) in this session. |
+| `pick_folder()` | Folder dialog for the agent. The chosen folder is added to the session's allow list. |
+| `window_minimize()`, `window_toggle_max()`, `window_close()` | Called by the yellow, green, and red buttons. |
+| `set_setting(key, value)` | Only `theme`, `motion`, `dock_magnify`, `layout`, and `page`. The page receives the values through its address when it opens, so `get_setting` is not needed. The window size is saved by `main.py`. |
 
-Pada mode aplikasi, permintaan membawa header `X-ZEROO-App: 1`. Alat yang menghasilkan berkas membalas JSON `{result_id, filename, size_bytes, metrics}` dan menahan hasilnya di folder sementara. Tanpa header itu, respons tetap berupa berkas seperti sekarang, sehingga versi web dan tes lama tidak rusak. Hasil dihapus setelah disimpan, dibatalkan, atau aplikasi ditutup.
+In app mode, requests carry the header `X-ZEROO-App: 1`. Tools that produce a file answer with JSON `{result_id, filename, size_bytes, metrics}` and hold the result in a temporary folder. Without that header, the response is still a file as it is now, so the web version and old tests don't break. Results are deleted after being saved, canceled, or when the app closes.
 
-## 4. Kebutuhan aplikasi
+## 4. App requirements
 
-| Kode | Kebutuhan | Selesai jika |
+| Code | Requirement | Done when |
 |---|---|---|
-| R1 | Klik dua kali membuka aplikasi tanpa jendela terminal | Tidak ada konsol yang berkedip pada build rilis |
-| R2 | Layar pembuka memakai warna bilah menu sesuai tema, lalu isi muncul (MOTION L1) | Tidak ada layar putih |
-| R3 | Hanya satu aplikasi berjalan | Membuka lagi memunculkan jendela yang sudah ada |
-| R4 | Jendela bisa digeser, diubah ukurannya, diperkecil, dan dimaksimalkan | Klik dua kali bilah menu memaksimalkan. Ukuran terakhir diingat. Ukuran minimum 960 × 640 |
-| R5 | Tombol merah, kuning, hijau di kiri bilah menu menutup, mengecilkan, dan memaksimalkan jendela aplikasi | Mengecilkan memakai bilah tugas Windows. Punya nama yang terbaca pembaca layar |
-| R6 | Tarik berkas dari File Explorer ke area mana pun di halaman alat | Berkas masuk ke alat yang aktif. Jenis yang salah ditolak dengan alasan. Di halaman 4 sampai 6, berkas ditolak dengan petunjuk membuka halaman alat |
-| R7 | Dialog Simpan bawaan Windows | Bisa memilih folder. Nama awal sesuai kolom nama file |
-| R8 | Notifikasi sukses punya tombol **Tampilkan di folder** | Explorer terbuka dengan berkas terpilih |
-| R9 | Menutup saat ada proses berjalan meminta konfirmasi | "Proses masih berjalan. Tutup dan batalkan?" |
-| R10 | Menutup aplikasi menghentikan server dan membersihkan folder sementara | Tidak ada proses `python` atau port tersisa |
-| R11 | Sesi sementara yang tertinggal dibersihkan saat aplikasi dibuka | Folder `session_*` lebih tua dari 24 jam terhapus. Folder proyek saat ini masih menyimpan 41 MB sisa sesi |
-| R12 | WebView2 tidak tersedia | Pesan jelas dalam Bahasa Indonesia, bukan aplikasi yang langsung tertutup |
-| R13 | Pintasan: `Ctrl+1` sampai `Ctrl+6` pindah halaman, `Ctrl+Tab` halaman berikutnya, `Ctrl+K` cari alat, `Ctrl+O` pilih berkas, `Ctrl+Enter` jalankan, `Esc` tutup lapisan teratas | Berfungsi di setiap halaman, dan tercantum di menu |
-| R14 | Pemasang membuat pintasan Start Menu, dengan pintasan desktop sebagai pilihan | Mencopot pemasangan menghapus program, lalu bertanya sebelum menghapus data |
+| R1 | A double-click opens the app without a terminal window | No console flashes in the release build |
+| R2 | The opening screen uses the menu bar color of the theme, then the content appears (MOTION L1) | No white screen |
+| R3 | Only one app runs | Opening it again brings up the existing window |
+| R4 | The window can be moved, resized, minimized, and maximized | Double-clicking the menu bar maximizes. The last size is remembered. Minimum size 960 × 640 |
+| R5 | The red, yellow, and green buttons on the left of the menu bar close, minimize, and maximize the app window | Minimizing uses the Windows taskbar. The buttons have names a screen reader can read |
+| R6 | Drag files from File Explorer to anywhere on a tool page | Files go into the active tool. Wrong types are rejected with a reason. On pages 4 to 6, files are rejected with a hint to open a tool page |
+| R7 | Native Windows Save dialog | A folder can be chosen. The initial name matches the file name field |
+| R8 | The success notification has a **Show in folder** button | Explorer opens with the file selected |
+| R9 | Closing while a process is running asks for confirmation | "A process is still running. Close and cancel it?" |
+| R10 | Closing the app stops the server and cleans the temporary folder | No `python` process or port is left |
+| R11 | Leftover temporary sessions are cleaned when the app opens | `session_*` folders older than 24 hours are deleted. The project folder currently still holds 41 MB of leftover sessions |
+| R12 | WebView2 is not available | A clear message in Indonesian, not an app that closes immediately |
+| R13 | Shortcuts: `Ctrl+1` to `Ctrl+6` change pages, `Ctrl+Tab` next page, `Ctrl+K` find a tool, `Ctrl+O` choose files, `Ctrl+Enter` run, `Esc` closes the top layer | They work on every page and are listed in the menus |
+| R14 | The installer creates a Start menu shortcut, with a desktop shortcut as an option | Uninstalling removes the program, then asks before deleting data |
 
-## 5. Bersih sejak awal
+## 5. Clean from the start
 
-### 5.1 Hapus fitur Contoh PDF
+### 5.1 Remove the Sample PDF feature
 
-Fitur ini hanya untuk demo dan tidak boleh ada di aplikasi maupun web. Hapus semuanya:
+This feature is only for demos and must not exist in the app or on the web. Remove all of it:
 
-- `app.js`: `createSyntheticPdfFile`, `initDemoLoader`, dan pemanggilannya di `boot`.
-- `index.html`: tombol `#btn-load-demo` di Dock, pemisah `.dock-sep` di sebelahnya, dan item menu `data-cmd="demo"`.
-- `macos.js`: pendengar `#btn-load-demo` dan perintah `demo`.
-- `styles.css`: aturan `#btn-load-demo` dan `.dock-sep`.
-- Item menu File yang kosong diganti **Pilih berkas…** (`Ctrl+O`).
+- `app.js`: `createSyntheticPdfFile`, `initDemoLoader`, and the call in `boot`.
+- `index.html`: the `#btn-load-demo` button in the Dock, the `.dock-sep` separator next to it, and the `data-cmd="demo"` menu item.
+- `macos.js`: the `#btn-load-demo` listener and the `demo` command.
+- `styles.css`: the `#btn-load-demo` and `.dock-sep` rules.
+- The empty File menu item becomes **Choose files…** (`Ctrl+O`).
 
-Selesai jika pencarian `demo`, `Synthetic`, `Contoh PDF`, `Architecture_Spec`, dan `Master_Document` di `backend/app/static` tidak menemukan apa pun.
+Done when searching for `demo`, `Synthetic`, `Contoh PDF`, `Architecture_Spec`, and `Master_Document` in `backend/app/static` finds nothing.
 
-### 5.2 Log audit kosong sampai benar-benar dipakai
+### 5.2 The audit log is empty until it is really used
 
-**Penyebab sekarang.** `zeroo_audit.jsonl` berisi 523 catatan. Tes memakai `audit_logger` yang sama dengan aplikasi, sehingga setiap `pdf agent test` menambah catatan palsu.
+**Current cause.** `zeroo_audit.jsonl` contains 523 records. The tests use the same `audit_logger` as the app, so every `pdf agent test` adds false records.
 
-**Perbaikan.**
+**Fix.**
 
-1. Tambah `backend/tests/conftest.py` dengan *fixture* otomatis yang mengalihkan log dan folder sementara ke `tmp_path`.
-2. Aplikasi memakai log baru di `%LOCALAPPDATA%\ZEROo\PDFAgent\audit.jsonl`. Log lama **tidak** diimpor dan **tidak** dihapus tanpa izin pengguna.
-3. Berkas log dibuat saat operasi pertama, bukan saat aplikasi dibuka.
-4. Tambah tombol **Kosongkan log** di halaman Log Audit, dengan dialog konfirmasi. Tombol tidak tampil saat log kosong.
+1. Add `backend/tests/conftest.py` with an automatic *fixture* that redirects the log and temporary folder to `tmp_path`.
+2. The app uses a new log at `%LOCALAPPDATA%\ZEROo\PDFAgent\audit.jsonl`. The old log is **not** imported and **not** deleted without the user's permission.
+3. The log file is created at the first operation, not when the app opens.
+4. Add a **Clear log** button to the Audit Log page, with a confirmation dialog. The button is hidden while the log is empty.
 
-Selesai jika menjalankan seluruh tes tidak mengubah ukuran log aplikasi, dan pemasangan baru menampilkan keadaan kosong E9.
+Done when running all tests does not change the size of the app's log, and a new installation shows empty state E9.
 
-### 5.3 Keadaan kosong, terisi, dan dihapus
+### 5.3 Empty, filled, and cleared states
 
-Setiap baris wajib dibuat. Teks dipakai persis seperti tertulis.
+Every row must be built. The app uses the original Indonesian texts exactly as written; they are translated here.
 
-| Kode | Bagian | Saat kosong | Setelah isi dihapus |
+| Code | Part | When empty | After the content is removed |
 |---|---|---|---|
-| E1 | Area pilih berkas | "Pilih file PDF" dan "atau tarik dan letakkan di sini" | Kembali ke keadaan ini. Fokus kembali ke area pilih berkas |
-| E2 | Daftar berkas Gabungkan | Tidak tampil | Baris menutup, sisanya bergeser naik. Setelah baris terakhir, seluruh daftar menutup |
-| E3 | Gabungkan dengan 1 berkas | "Tambahkan satu file lagi untuk menggabungkan." | Petunjuk hilang saat ada 2 berkas |
-| E4 | Kolom nama file hasil | Hanya placeholder | Nama otomatis dihapus. Nama yang diketik pengguna dipertahankan |
-| E5 | Kolom khusus alat (rentang, urutan, metadata) | Placeholder | Dikosongkan. Metadata berkas lama tidak boleh tertinggal |
-| E6 | Inspektor | Gambar kertas kosong, "Belum ada file", semua nilai "—" | Kembali ke keadaan kosong, bukan "0 KB" atau "0 Halaman" |
-| E7 | Hasil Ekstrak Teks | Kotak hasil tidak tampil | Kotak menutup, tombol Salin Teks hilang |
-| E8 | Agen | "Belum ada rencana" dan "Pilih contoh perintah atau tulis instruksi, lalu klik Susun Rencana." | Tombol **Hapus rencana** mengembalikan keadaan ini |
-| E9 | Log Audit | Ikon jam, "Belum ada aktivitas", "Operasi yang Anda jalankan akan tercatat di sini." Kepala tabel disembunyikan | Sama, setelah Kosongkan log |
-| E10 | Pencarian alat di bilah sisi | — | Tanpa hasil di halaman mana pun: "Tidak ada alat bernama “{kata}”." dan tombol **Hapus pencarian** |
-| E11 | Spotlight tanpa hasil | "Tidak ada alat dengan nama itu." | — |
-| E12 | Status Sistem saat memuat | Baris rangka, bukan "Mendeteksi…" yang bisa tertinggal | Gagal: "Status tidak bisa dimuat." dan tombol **Coba lagi** |
-| E13 | Halaman alat pertama kali dibuka | Alat pertama di halaman itu terpilih, tanpa berkas | — |
+| E1 | File drop area | "Choose a PDF file" and "or drag and drop it here" | Returns to this state. Focus returns to the drop area |
+| E2 | Merge file list | Not shown | The row closes and the rest moves up. After the last row, the whole list closes |
+| E3 | Merge with 1 file | "Add one more file to merge." | The hint disappears when there are 2 files |
+| E4 | Result file name field | Only a placeholder | An automatic name is cleared. A name typed by the user is kept |
+| E5 | Tool-specific fields (range, order, metadata) | Placeholder | Cleared. Metadata from the old file must not be left behind |
+| E6 | Inspector | Empty paper picture, "No file yet", all values "—" | Returns to the empty state, not "0 KB" or "0 pages" |
+| E7 | Extract Text result | The result box is not shown | The box closes and the Copy Text button disappears |
+| E8 | Agent | "No plan yet" and "Choose an example command or write an instruction, then select Make Plan." | The **Delete plan** button returns this state |
+| E9 | Audit Log | Clock icon, "No activity yet", "Operations you run will be recorded here." The table header is hidden | The same, after Clear log |
+| E10 | Tool search in the sidebar | — | No results on any page: "No tool is called “{word}”." and a **Clear search** button |
+| E11 | Spotlight without results | "No tool has that name." | — |
+| E12 | System Status while loading | Skeleton rows, not a "Detecting…" that can get stuck | On failure: "The status could not be loaded." and a **Try again** button |
+| E13 | A tool page opened for the first time | The first tool on that page is selected, without files | — |
 
-## 6. Perbaikan bug
+## 6. Bug fixes
 
-Semua sudah dipastikan dari kode atau diuji langsung di browser dengan server tiruan. Setiap perbaikan disertai tes yang gagal sebelum diperbaiki.
+All of these were confirmed from the code or tested directly in a browser with a mock server. Every fix comes with a test that failed before the fix.
 
-### Prioritas 0: hasil salah atau tidak aman
+### Priority 0: wrong or unsafe results
 
-| Kode | Masalah | Lokasi | Perbaikan |
+| Code | Problem | Location | Fix |
 |---|---|---|---|
-| B1 | **Nama berkas unggahan dipakai mentah sebagai lokasi simpan.** Nama seperti `..\..\x.bat` keluar dari folder sementara. API tidak memakai token, jadi situs lain yang dibuka di browser berpotensi mengirim unggahan ke `localhost:8765` | 16 rute di `routes_toolbox.py` yang memakai `mgr.temp_dir / file.filename` | Simpan dengan nama acak buatan server dan ekstensi dari daftar izin. Nama asli hanya untuk tampilan. Wajibkan token sesi pada semua `/api/*`. Tolak `Host` dan `Origin` yang tidak dikenal |
-| B2 | **Menggabungkan dua berkas bernama sama menghasilkan isi yang salah.** Berkas kedua menimpa yang pertama, lalu tergabung dua kali | `merge_files`, `images_to_pdf_endpoint` | Teratasi oleh nama acak pada B1. Tes dengan dua `laporan.pdf` yang isinya berbeda |
-| B3 | **Agen hanya memproses berkas pertama** untuk perintah "semua dokumen di folder ini", lalu melaporkan selesai. Berlaku untuk watermark, nomor halaman, kompres tanpa gabung, putar, OCR, dan lainnya | `orchestrator.py`, `planner.py` | Jalankan langkah tunggal untuk setiap berkas yang cocok. Laporan menyebut jumlah berhasil dan gagal per berkas |
-| B17 | **Agen menimpa berkas yang sudah ada di folder**, misalnya `merged.pdf`, atau `Laporan.pdf` saat mengubah `Laporan.docx`. Jika berkas itu juga masukannya, laporan berbunyi "Dokumen asli tidak berubah" padahal sudah terganti. Ditemukan saat T4 | `orchestrator.py`, mesin PDF, OCR, dan Office | Hasil memakai nama yang masih bebas (`merged_2.pdf`) dan diperiksa sebelum disimpan. Lihat ADR-011 |
-| B18 | **Pada halaman yang diputar, umum pada hasil pindai, nomor halaman jatuh di tengah halaman dan watermark miring ke samping.** Watermark juga tidak pernah tepat di tengah, padahal pratinjaunya di tengah. Ditemukan saat T5 | `pymupdf_engine.py`, pratinjau di `app.js` | Watermark dan nomor mengikuti halaman seperti yang terlihat pembaca. Pratinjau memakai warna, letak, dan ukuran hasilnya |
-| B19 | **Jendela konsol hitam muncul saat aplikasi memanggil Tesseract atau LibreOffice**, karena aplikasi rilis tidak punya konsol sendiri. Ditemukan saat T6 | `ocr_engine.py`, `office_converter.py` | Kedua program dijalankan tanpa jendela |
-| B20 | **WebView2 menghubungi server Microsoft dan Cloudflare setiap kali aplikasi dibuka**, walau halamannya tidak meminta apa pun. Ini melanggar aturan 100% luring. Isi sambungannya tidak diperiksa. Ditemukan saat T6 | `desktop/main.py` | WebView2 dijalankan tanpa bisa menemukan alamat selain `127.0.0.1` |
+| B1 | **The uploaded file name is used as the save location without checking.** A name such as `..\..\x.bat` leaves the temporary folder. The API uses no token, so another site open in the browser could send uploads to `localhost:8765` | 16 routes in `routes_toolbox.py` that use `mgr.temp_dir / file.filename` | Save under a random name made by the server with an extension from an allow list. The original name is only for display. Require a session token on every `/api/*`. Reject unknown `Host` and `Origin` values |
+| B2 | **Merging two files with the same name gives the wrong contents.** The second file overwrites the first, and is then merged twice | `merge_files`, `images_to_pdf_endpoint` | Solved by the random names in B1. Test with two `laporan.pdf` files that have different contents |
+| B3 | **The agent only processes the first file** for commands like "all documents in this folder", then reports that it is finished. Applies to watermark, page numbers, compress without merge, rotate, OCR, and others | `orchestrator.py`, `planner.py` | Run a single step for every matching file. The report gives the number of successes and failures per file |
+| B17 | **The agent overwrites files that already exist in the folder**, such as `merged.pdf`, or `Laporan.pdf` when converting `Laporan.docx`. If that file is also its input, the report says "The original document is unchanged" although it has been replaced. Found during T4 | `orchestrator.py`, PDF engine, OCR, and Office | Results use a name that is still free (`merged_2.pdf`) and are checked before saving. See ADR-011 |
+| B18 | **On rotated pages, common in scans, the page number lands in the middle of the page and the watermark is tilted sideways.** The watermark is also never exactly centered, although its preview is. Found during T5 | `pymupdf_engine.py`, preview in `app.js` | The watermark and number follow the page as the reader sees it. The preview uses the color, position, and size of the result |
+| B19 | **A black console window appears when the app calls Tesseract or LibreOffice**, because the release app has no console of its own. Found during T6 | `ocr_engine.py`, `office_converter.py` | Both programs run without a window |
+| B20 | **WebView2 contacts Microsoft and Cloudflare servers every time the app opens**, although its page asks for nothing. This breaks the 100% offline rule. The contents of the connections were not examined. Found during T6 | `desktop/main.py` | WebView2 runs without being able to find any address other than `127.0.0.1` |
 
-### Prioritas 1: informasi salah
+### Priority 1: wrong information
 
-| Kode | Masalah | Lokasi | Perbaikan |
+| Code | Problem | Location | Fix |
 |---|---|---|---|
-| B4 | Ukuran huruf watermark tidak pernah dikirim | `app.js`, alat 8 | Kirim `font_size` dari `#watermark-size` dan tampilkan di pratinjau |
-| B5 | Nama hasil terbawa dari berkas sebelumnya. `b.pdf` tersimpan sebagai `compressed_a.pdf` | 12 alat di `app.js` | Tandai nama otomatis. Perbarui saat berkas berganti, kecuali sudah diubah pengguna |
-| B6 | Inspektor menampilkan "0 B" untuk PDF, karena ukuran dibaca setelah berkas sementara dihapus | `inspect_pdf_endpoint` | Baca ukuran sebelum `cleanup()` |
-| B7 | Inspektor menampilkan berkas dari alat lain setelah berpindah alat | `app.js` | Simpan status berkas per alat (lihat 3.1 nomor 4) |
-| B8 | Kegagalan tidak pernah masuk log audit | Semua `log_operation` | Catat keberhasilan dan kegagalan di satu tempat, dengan `error_code` tanpa isi dokumen |
-| B9 | Delapan operasi PDF tidak tercatat sama sekali: susun ulang, hapus, ekstrak halaman, watermark, nomor halaman, metadata, PDF ke gambar, gambar ke PDF. Ekstrak teks juga tidak | `pymupdf_engine.py` | Sama dengan B8 |
-| B10 | Kolom waktu log hanya menampilkan jam, tanpa tanggal | `app.js` | "Hari ini 09.41", "Kemarin 14.20", lalu "24 Des 14.20" |
+| B4 | The watermark font size is never sent | `app.js`, tool 8 | Send `font_size` from `#watermark-size` and show it in the preview |
+| B5 | The result name carries over from the previous file. `b.pdf` is saved as `compressed_a.pdf` | 12 tools in `app.js` | Mark automatic names. Update them when the file changes, unless the user has edited them |
+| B6 | The inspector shows "0 B" for a PDF, because the size is read after the temporary file is deleted | `inspect_pdf_endpoint` | Read the size before `cleanup()` |
+| B7 | The inspector shows a file from another tool after changing tools | `app.js` | Keep file state per tool (see 3.1 number 4) |
+| B8 | Failures never enter the audit log | Every `log_operation` | Record success and failure in one place, with an `error_code` and no document contents |
+| B9 | Eight PDF operations are not recorded at all: reorder, delete, extract pages, watermark, page numbers, metadata, PDF to images, images to PDF. Extract text isn't either | `pymupdf_engine.py` | Same as B8 |
+| B10 | The time column of the log only shows the time, without a date | `app.js` | "Today 09.41", "Yesterday 14.20", then "24 Dec 14.20" |
 
-### Prioritas 2: kenyamanan
+### Priority 2: convenience
 
-| Kode | Masalah | Perbaikan |
+| Code | Problem | Fix |
 |---|---|---|
-| B11 | Pencarian dan filter kategori saling menimpa. Filter Konversi menampilkan alat kategori lain saat mencari | Filter dihapus (3.1 nomor 3). Pencarian mengikuti 3.1 nomor 6 |
-| B12 | Pesan kesalahan backend berbahasa Inggris, misalnya "Cannot merge: … is unreadable" | Petakan `error_code` ke pesan Bahasa Indonesia yang menyebut penyebab dan tindakan |
-| B13 | Deskripsi langkah agen berbahasa Inggris, dan watermark bawaannya "CONFIDENTIAL" | Bahasa Indonesia. Bawaan "RAHASIA" |
-| B14 | Rute `async` menjalankan pekerjaan berat langsung, sehingga aplikasi tidak menjawab selama proses | Ubah ke `def` atau jalankan di *threadpool* |
-| B15 | Kemajuan agen tidak nyata. Semua langkah berubah serentak di akhir | Kirim kemajuan per langkah lewat *streaming* atau *polling* |
-| B16 | PDF bersandi hanya diberi label, lalu gagal saat diproses | Tolak saat dipilih: "PDF ini terkunci sandi. Buka kuncinya dulu, lalu pilih lagi." |
+| B11 | Search and the category filter override each other. The Convert filter shows tools from other categories during a search | The filter is removed (3.1 number 3). Search follows 3.1 number 6 |
+| B12 | Backend error messages are in English, such as "Cannot merge: … is unreadable" | Map `error_code` to an Indonesian message that names the cause and what to do |
+| B13 | The agent's step descriptions are in English, and its default watermark is "CONFIDENTIAL" | Indonesian. The default is "RAHASIA" |
+| B14 | `async` routes run heavy work directly, so the app doesn't respond during a process | Change to `def` or run in a *threadpool* |
+| B15 | The agent's progress is not real. All steps change at once at the end | Send progress per step through *streaming* or *polling* |
+| B16 | A password-protected PDF only gets a label, then fails when processed | Reject it when it is chosen: "This PDF is locked with a password. Unlock it first, then choose it again." |
 
-## 7. Penyempurnaan tiap bagian
+## 7. Refinements for each part
 
-| Bagian | Yang harus ada selain perbaikan di atas |
+| Part | What must exist besides the fixes above |
 |---|---|
-| Bilah menu | Tombol jendela, nama halaman aktif, menu dengan pintasan, jam. Menu Jendela diganti **Halaman** |
-| Dock | 7 ikon: enam halaman dan Cari alat. Latar dan nama berwarna menandai halaman aktif. Ikon Kotak Alat diganti tiga ikon baru bergaya sama: Halaman PDF (dua lembar), Konversi (dua panah melingkari lembar), Konten (lembar dengan pena) |
-| Halaman alat | Status berkas, kolom, dan hasil tersimpan per alat selama aplikasi terbuka |
-| Tombol jalankan | Lima keadaan: tidak aktif, siap, memproses, berhasil, gagal. Lebarnya tetap |
-| Hapus Halaman | Thumbnail halaman yang bisa dipilih, selaras dengan kolom nomor. Halaman terpilih meredup dan bertanda silang. Tidak boleh menghapus semua halaman |
-| Ekstrak dan Susun Ulang | Thumbnail yang sama. Susun Ulang mendukung geser untuk memindahkan |
-| Putar dan Watermark | Pratinjau langsung di inspektor memakai halaman asli |
-| Agen | Tombol pilih folder, kemajuan per langkah, Hapus rencana, laporan per berkas |
-| Log Audit | Tanggal, status gagal beserta alasannya, Kosongkan log, keadaan kosong |
-| Status Sistem | Keterangan yang jujur. Jika OCR belum terpasang, jelaskan alat mana yang terpengaruh |
-| Dialog | Fokus terkunci di dalam dialog, lalu kembali ke tombol asal saat ditutup |
-| Notifikasi | Paling banyak 3 terlihat. Berhenti menghitung mundur saat disorot kursor |
+| Menu bar | Window buttons, active page name, menus with shortcuts, clock. The Window menu becomes **Page** |
+| Dock | 7 icons: six pages and Find tool. A colored background and name mark the active page. The Toolbox icon becomes three new icons in the same style: PDF Pages (two sheets), Convert (two arrows circling a sheet), Content (a sheet with a pen) |
+| Tool pages | File, field, and result state is kept per tool while the app is open |
+| Run button | Five states: inactive, ready, processing, succeeded, failed. Its width is fixed |
+| Delete Pages | Page thumbnails that can be selected, in step with the number field. Selected pages dim and get a cross. Deleting all pages is not allowed |
+| Extract and Reorder | The same thumbnails. Reorder supports dragging to move |
+| Rotate and Watermark | Live preview in the inspector using the real page |
+| Agent | Choose folder button, progress per step, Delete plan, report per file |
+| Audit Log | Date, failed status with its reason, Clear log, empty state |
+| System Status | Honest information. If OCR is not installed, explain which tools are affected |
+| Dialogs | Focus is locked inside the dialog, then returns to the original button when it closes |
+| Notifications | At most 3 visible. The countdown stops while the cursor is over it |
 
-## 8. Kebutuhan kualitas
+## 8. Quality requirements
 
-| Hal | Target |
+| Area | Target |
 |---|---|
-| Aplikasi siap dipakai | Kurang dari 3 detik pada pembukaan kedua, di komputer pengguna |
-| Kelancaran animasi | Tidak ada tugas utama di atas 50 ms selama animasi. Rincian di MOTION_SPEC bagian 7 |
-| Aksesibilitas | Semua fungsi bisa dipakai dengan keyboard. Kontras teks minimal 4,5:1. Mode gerak dikurangi dihormati. **Pengecualian yang disetujui pengguna (27 Desember 2026):** teks putih di atas biru, nama halaman aktif di bilah bawah, dan tanda `/` di kotak cari memakai warna rancangan, dengan kontras 3,0 sampai 4,2:1 |
-| Keamanan | Tanpa token, setiap `/api/*` membalas 401. Tidak ada koneksi selain `127.0.0.1` |
-| Ketahanan | PDF rusak, kosong, bersandi, dan 1.000 halaman tidak membuat aplikasi tertutup |
+| App ready to use | Less than 3 seconds on the second launch, on the user's computer |
+| Smooth animation | No main-thread task above 50 ms during an animation. Details in MOTION_SPEC section 7 |
+| Accessibility | Every function can be used with a keyboard. Text contrast of at least 4.5:1. Reduced motion is respected. **Exceptions approved by the user (December 27, 2026):** white text on blue, the active page name in the bottom bar, and the `/` mark in the search box use the design's colors, with a contrast of 3.0 to 4.2:1 |
+| Security | Without a token, every `/api/*` answers 401. No connections other than `127.0.0.1` |
+| Robustness | Damaged, empty, password-protected, and 1,000-page PDFs do not make the app close |
 
-## 9. Tahap kerja
+## 9. Work stages
 
-Kerjakan berurutan. Satu tahap satu branch dan satu commit rapi. Berhenti di akhir setiap tahap dan laporkan hasil pemeriksaan sebelum lanjut.
+Work in order. One stage is one branch and one tidy commit. Stop at the end of every stage and report the results of the checks before continuing.
 
-| Tahap | Isi | Lolos jika |
+| Stage | Contents | Passes when |
 |---|---|---|
-| **T0 Persiapan** | Baca aturan dan vault. Hubungkan folder ke repo GitHub `zeroo-crypto/pdf-agent` tanpa menimpa berkas lokal. Jalankan tes. Tambah `conftest.py` (5.2) | Seluruh tes lama lulus dan log aplikasi tidak bertambah |
-| **T1 Uji jendela** | `desktop/` paling sederhana: jendela tanpa bingkai, geser, ubah ukuran, maksimalkan, tarik berkas, dialog simpan | R3, R4, R6, R7 terbukti di Windows. Jika ubah ukuran tanpa bingkai bermasalah, laporkan dan usulkan bingkai standar |
-| **T2 Bug P0** | B1, B2, B3, token sesi | Tes baru lulus |
-| **T3 Halaman dan bersih** | Susunan enam halaman (3.1), bagian 5, B4 sampai B16 | Kelima belas alat ditemukan tepat satu kali. Semua E1 sampai E13 diperiksa di layar |
-| **T4 Animasi** | `motion.css`, `motion.js`, seluruh MOTION_SPEC | Setiap kode animasi dicentang di daftar periksa |
-| **T5 Penyempurnaan** | Bagian 7, termasuk thumbnail halaman | Diperiksa pada mode terang dan gelap |
-| **T6 Rilis** | PyInstaller, pemasang, README | Berjalan di Windows yang tidak memiliki Python |
+| **T0 Preparation** | Read the rules and the vault. Connect the folder to the GitHub repo `zeroo-crypto/pdf-agent` without overwriting local files. Run the tests. Add `conftest.py` (5.2) | All old tests pass and the app's log does not grow |
+| **T1 Window test** | The simplest `desktop/`: frameless window, move, resize, maximize, drag files, save dialog | R3, R4, R6, R7 are proven on Windows. If resizing without a frame causes problems, report it and suggest the standard frame |
+| **T2 P0 bugs** | B1, B2, B3, session token | New tests pass |
+| **T3 Pages and cleanup** | Six-page layout (3.1), section 5, B4 to B16 | All fifteen tools are found exactly once. All of E1 to E13 are checked on screen |
+| **T4 Animation** | `motion.css`, `motion.js`, all of MOTION_SPEC | Every animation code is ticked in the checklist |
+| **T5 Refinement** | Section 7, including page thumbnails | Checked in light and dark mode |
+| **T6 Release** | PyInstaller, installer, README | Runs on a Windows computer without Python |
 
-## 10. Pemeriksaan sebelum menyatakan selesai
+## 10. Checks before calling it finished
 
 ```powershell
 python -m pytest backend/tests/ -v
@@ -281,65 +283,65 @@ node --check backend/app/static/pages.js
 git status --short
 ```
 
-Periksa langsung di aplikasi, bukan hanya lewat tes:
+Check directly in the app, not only through tests:
 
-1. Jalankan ke-15 alat dengan PDF asli, lalu buka hasilnya.
-2. Gabungkan dua berkas bernama sama dari folder berbeda. Isinya harus berbeda.
-3. Pilih `a.pdf`, hapus, pilih `b.pdf`. Nama hasil harus mengikuti `b`.
-4. Beri watermark pada folder berisi 3 PDF lewat agen. Ketiganya harus berubah.
-5. Hapus data aplikasi, lalu buka. Log Audit harus kosong.
-6. Mulai proses di satu halaman, pindah ke halaman lain, lalu kembali. Berkas, isian, dan kemajuan harus tetap ada.
-7. Ulangi alur utama pada mode gelap, ukuran 960 × 640, dan skala Windows 150%.
-8. Ulangi dengan keyboard saja, lalu dengan "Efek animasi" Windows dimatikan.
+1. Run all 15 tools with real PDFs, then open the results.
+2. Merge two files with the same name from different folders. Their contents must differ.
+3. Choose `a.pdf`, remove it, choose `b.pdf`. The result name must follow `b`.
+4. Watermark a folder of 3 PDFs through the agent. All three must change.
+5. Delete the app data, then open it. The Audit Log must be empty.
+6. Start a process on one page, go to another page, then come back. Files, inputs, and progress must still be there.
+7. Repeat the main flow in dark mode, at 960 × 640, and at 150% Windows scaling.
+8. Repeat with only the keyboard, then with the Windows "Animation effects" turned off.
 
-## 11. Risiko
+## 11. Risks
 
-| Risiko | Tindakan |
+| Risk | Action |
 |---|---|
-| Jendela tanpa bingkai sulit diubah ukurannya atau tidak mendukung Snap | Dibuktikan di T1 sebelum pekerjaan lain bergantung padanya |
-| Program tanpa tanda tangan digital memicu SmartScreen atau antivirus | Pakai *onedir*, bukan *onefile*. Jelaskan di README. Tanda tangan digital adalah keputusan pengguna |
-| Blur kaca berat di GPU terintegrasi | Ikuti batas di MOTION_SPEC bagian 7 |
-| Ukuran pemasang besar karena OpenCV dan PyMuPDF | Laporkan ukuran di T6 sebelum mengganti dependensi |
-| Tesseract dan Word/LibreOffice tidak ikut terbungkus | Status Sistem menjelaskan. Konversi Word memakai mesin bawaan sebagai cadangan |
-| PyMuPDF berlisensi AGPL atau komersial | Pengguna memastikan lisensinya sebelum menjadikan repo publik atau membagikan aplikasi |
+| A frameless window is hard to resize or doesn't support Snap | Proven in T1 before other work depends on it |
+| A program without a digital signature triggers SmartScreen or antivirus | Use *onedir*, not *onefile*. Explain it in the README. A digital signature is the user's decision |
+| Glass blur is heavy on integrated GPUs | Follow the limits in MOTION_SPEC section 7 |
+| The installer is large because of OpenCV and PyMuPDF | Report the size in T6 before replacing dependencies |
+| Tesseract and Word/LibreOffice are not bundled | System Status explains it. Word conversion uses the built-in engine as a fallback |
+| PyMuPDF is licensed under the AGPL or commercially | The user makes sure of the license before making the repo public or sharing the app |
 
-## 12. Perintah untuk Claude Code
+## 12. Commands for Claude Code
 
-Buka Claude Code di folder proyek, lalu tempel:
-
-```
-Baca CLAUDE.md, docs/PRD_APP_DESKTOP.md, docs/MOTION_SPEC.md, dan docs/DECISIONS.md.
-Kerjakan tahap T0 saja.
-Sebelum mengubah kode, sebutkan hal yang bertentangan antara PRD, kode, dan catatan Obsidian.
-Setelah selesai, jalankan pemeriksaan bagian 10 yang relevan, laporkan hasil aslinya, lalu berhenti.
-```
-
-Untuk tahap berikutnya:
+Open Claude Code in the project folder, then paste:
 
 ```
-Lanjutkan ke tahap T1 dari docs/PRD_APP_DESKTOP.md. Aturan yang sama berlaku.
-Berhenti dan tanyakan jika kriteria lolos tidak bisa dipenuhi. Jangan menurunkan kriterianya.
+Read CLAUDE.md, docs/PRD_APP_DESKTOP.md, docs/MOTION_SPEC.md, and docs/DECISIONS.md.
+Do stage T0 only.
+Before changing code, list anything that conflicts between the PRD, the code, and the Obsidian notes.
+When finished, run the relevant checks from section 10, report the actual results, then stop.
 ```
 
-Khusus T4, tambahkan:
+For the next stage:
 
 ```
-Kerjakan MOTION_SPEC per kelompok (L, W, D, dan seterusnya).
-Setelah setiap kelompok, tampilkan tabel kode, status, dan cara Anda memeriksanya.
+Continue to stage T1 of docs/PRD_APP_DESKTOP.md. The same rules apply.
+Stop and ask if a pass criterion cannot be met. Do not lower the criterion.
 ```
 
-## Tahap lanjutan: ZIKer (disetujui 28 Desember 2026)
+For T4 only, add:
 
-Setelah T6, pengguna meminta gerak yang lebih hidup, nama baru, fitur yang belum ada dibanding iLovePDF, dan aplikasi dokumen seperti Word. Aturan kerja di bagian 2 tetap berlaku.
+```
+Work through MOTION_SPEC group by group (L, W, D, and so on).
+After each group, show a table with the code, the status, and how you checked it.
+```
 
-| Tahap | Isi | Selesai jika |
+## Follow-up stages: ZIKer (approved December 28, 2026)
+
+After T6, the user asked for livelier motion, a new name, features that were still missing compared to iLovePDF, and document apps like Word. The working rules in section 2 still apply.
+
+| Stage | Contents | Done when |
 |---|---|---|
-| **U1 Animasi** | Pilihan gerak Ikuti Windows, Penuh, dan Dikurangi. Pegas yang meneruskan laju, perpindahan dan respons klik yang lebih terasa (`docs/MOTION_SPEC.md`) | Gerak penuh berjalan walau animasi Windows mati, dan pengguna menyetujui rasanya |
-| **U2 Nama** | Nama aplikasi menjadi **ZIKer** di aplikasi, ikon, dan pemasang | Pengaturan lama tetap terbaca, dan `pdf agent` tetap berjalan |
-| **U3 Keamanan** | Kunci dan buka kunci dengan kata sandi, sensor permanen | Teks yang disensor benar-benar hilang dari berkas |
-| **U4 Edit** | Potong tepi, tanda tangan gambar, isi formulir, perbaiki PDF | Hasil sama dengan pratinjau |
-| **U5 Konversi** | PDF ke Word dan Excel | Diuji dengan dokumen nyata pengguna |
-| **U6 Dokumen** | Editor dokumen dari WordCraft (ArtCraft) | Berkas `.docx` buatannya terbuka benar di Word, tanpa sambungan ke luar perangkat |
-| **U7 Tabel dan presentasi** | GridCraft, lalu DeckCraft | Hitungannya sama dengan Excel |
+| **U1 Animation** | Motion choices Follow Windows, Full, and Reduced. Springs that carry velocity over, and more tangible transitions and click responses (`docs/MOTION_SPEC.md`) | Full motion runs even when Windows animations are off, and the user approves the feel |
+| **U2 Name** | The app's name becomes **ZIKer** in the app, icon, and installer | Old settings are still read, and `pdf agent` still works |
+| **U3 Security** | Lock and unlock with a password, permanent redaction | Redacted text is really gone from the file |
+| **U4 Editing** | Crop margins, image signature, fill in forms, repair PDF | The result matches the preview |
+| **U5 Conversion** | PDF to Word and Excel | Tested with the user's real documents |
+| **U6 Documents** | Document editor from WordCraft (ArtCraft) | `.docx` files it makes open correctly in Word, without connections outside the device |
+| **U7 Spreadsheets and presentations** | GridCraft, then DeckCraft | Its calculations match Excel |
 
-Catatan untuk U6 dan U7, dibaca dari repositori `storytold/wordcraft`, `gridcraft`, dan `deckcraft` pada 28 Desember 2026: lisensinya MIT atau Apache-2.0, bisa berjalan di peramban lewat WebAssembly, dan statusnya masih alpha. Nama, tulisan, dan logo ArtCraft adalah merek dagang dan wajib dihapus dari versi yang diubah. Pemberitahuan lisensinya wajib disertakan. Tahap U6 dimulai dengan percobaan: membangun versi web WordCraft dan membukanya di dalam aplikasi. Berkas asli tidak pernah ditimpa.
+Notes for U6 and U7, read from the repositories `storytold/wordcraft`, `gridcraft`, and `deckcraft` on December 28, 2026: they are licensed under MIT or Apache-2.0, can run in a browser through WebAssembly, and are still in alpha. The ArtCraft name, wordmark, and logo are trademarks and must be removed from modified versions. The license notices must be included. Stage U6 starts with an experiment: building the web version of WordCraft and opening it inside the app. Original files are never overwritten.

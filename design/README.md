@@ -1,13 +1,15 @@
-# Desain macOS untuk ZIKer
+# macOS-style design for ZIKer
 
-- `PDF-Agent-macOS.figcraft`: berkas desain FigCraft dengan tiga halaman.
-  - **Layar & prototipe**: 16 layar dan 6 keadaan Dock, saling terhubung. Mulai dari frame `01 Desktop`.
-  - **Ikon bergerak**: 21 ikon dengan dua pose yang berganti otomatis.
-  - **Komponen**: warna, tipografi, tombol, formulir, dan notifikasi untuk mode terang dan gelap.
-- `PDF-Agent-satu-jendela.figcraft`: rancangan enam halaman dalam satu jendela yang disetujui pengguna pada 26 Desember 2026 dan dipakai sejak tahap T3. Bar bawah berada di dalam jendela dan hanya ada satu set tombol jendela. Berisi enam halaman terang, enam gelap, dan satu contoh ukuran terkecil 960 x 640. Layar 08 sampai 10 ditambahkan di tahap T5: gambar halaman untuk Hapus, Ekstrak, dan Susun Ulang (`satu-jendela/pratinjau-halaman.png`).
-- `satu-jendela/`: `prototipe.html` bisa dibuka di peramban tanpa FigCraft; `buat_desain.py` dan `susun_figcraft.py` menyusun ulang rancangannya.
+The designs show the app's Indonesian interface, so the file and layer names are in Indonesian too.
 
-Tampilan yang dipakai aplikasi ada di `backend/app/static/`. `macos.js` mengatur bilah bawah, menu, pencarian, pintasan, dan Pusat kontrol. `app.js` berisi halaman dan pemrosesan dokumen. `pages.js` mengatur gambar kecil setiap halaman. `desktop.js` hanya bekerja di aplikasi desktop.
+- `PDF-Agent-macOS.figcraft`: a FigCraft design file with three pages.
+  - **Layar & prototipe** (screens and prototype): 16 screens and 6 Dock states, linked together. Start from the frame `01 Desktop`.
+  - **Ikon bergerak** (moving icons): 21 icons with two poses that switch automatically.
+  - **Komponen** (components): colors, typography, buttons, forms, and notifications for light and dark mode.
+- `PDF-Agent-satu-jendela.figcraft` (one window): the design with six pages in one window, approved by the user on December 26, 2026 and in use since stage T3. The bottom bar is inside the window and there is only one set of window buttons. It contains six light pages, six dark pages, and one example of the smallest size, 960 x 640. Screens 08 to 10 were added in stage T5: page images for Delete, Extract, and Reorder (`satu-jendela/pratinjau-halaman.png`).
+- `satu-jendela/`: `prototipe.html` opens in a browser without FigCraft; `buat_desain.py` and `susun_figcraft.py` rebuild the design.
 
-Font Inter disertakan dengan lisensi SIL Open Font License (`backend/app/static/fonts/LICENSE-Inter.txt`).
-Semua ikon digambar khusus untuk proyek ini.
+The interface the app uses is in `backend/app/static/`. `macos.js` handles the bottom bar, menus, search, shortcuts, and Control Center. `app.js` contains the pages and document processing. `pages.js` handles the small image of each page. `desktop.js` only runs in the desktop app.
+
+The Inter font is included under the SIL Open Font License (`backend/app/static/fonts/LICENSE-Inter.txt`).
+All icons were drawn specifically for this project.

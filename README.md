@@ -3,144 +3,152 @@
 <h1 align="center">ZIKer</h1>
 
 <p align="center">
-  <b>24 alat PDF dalam satu aplikasi Windows.</b><br>
-  Gabungkan, kompres, tanda tangani, sensor, dan ubah dokumen tanpa mengirimnya ke internet.
+  <b>24 PDF tools in one Windows app.</b><br>
+  Merge, compress, sign, redact, and convert documents without sending them over the internet.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versi-0.1.0-0a7aff" alt="Versi 0.1.0">
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0a7aff" alt="Windows 10 dan 11">
-  <img src="https://img.shields.io/badge/bekerja-tanpa%20internet-1fa94f" alt="Bekerja tanpa internet">
+  <img src="https://img.shields.io/badge/version-0.1.0-0a7aff" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0a7aff" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/works-offline-1fa94f" alt="Works offline">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-0a7aff" alt="License: AGPL-3.0">
 </p>
 
-<p align="center"><a href="https://github.com/zeroo-crypto/ziker/releases/latest"><b>Unduh ZIKer untuk Windows</b></a></p>
+<p align="center"><a href="https://github.com/zeroo-crypto/ziker/releases/latest"><b>Download ZIKer for Windows</b></a></p>
 
 <p align="center">
-  <a href="#cara-kerja">Cara kerja</a> ·
-  <a href="#hasilnya">Hasilnya</a> ·
-  <a href="#semua-alat">Semua alat</a> ·
-  <a href="#memasang-aplikasi">Memasang</a> ·
-  <a href="docs/GALERI.md">Galeri</a>
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#all-tools">All tools</a> ·
+  <a href="#install">Install</a> ·
+  <a href="docs/GALLERY.md">Gallery</a>
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/gambar/ziker-gelap.png">
-  <img src="docs/gambar/ziker-terang.png" alt="ZIKer menampilkan enam halaman sebuah laporan yang siap disusun ulang">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/ziker-dark.png">
+  <img src="docs/images/ziker-light.png" alt="ZIKer showing the six pages of a report, ready to be reordered">
 </picture>
 
-- **Dokumen tetap di komputer Anda.** Tidak ada unggahan dan tidak perlu akun.
-- **Hasil terlihat sebelum disimpan.** Halaman, tanda tangan, dan bagian yang disensor tampil langsung di layar.
-- **Satu perintah untuk satu folder.** Agen menyusun langkahnya, lalu menunggu Anda menjalankannya.
+- **Your documents stay on your computer.** Nothing is uploaded and no account is needed.
+- **See the result before you save.** Pages, signatures, and redacted areas appear right on the screen.
+- **One command for a whole folder.** The agent plans the steps, then waits for you to run them.
 
-## Cara kerja
+> [!NOTE]
+> The app's interface is currently in Indonesian. [All tools](#all-tools) lists the name each tool has in the app.
 
-**1. Letakkan berkasnya. 2. Atur. 3. Simpan.** Semua alat memakai urutan yang sama.
+## How it works
 
-![Tiga PDF diletakkan ke jendela, urutannya diubah, lalu digabungkan](docs/video/gabungkan.webp)
+**1. Drop your files. 2. Adjust. 3. Save.** Every tool follows the same order.
 
-### Geser halaman ke urutan baru
+![Three PDFs are dropped into the window, reordered, and merged](docs/video/merge.webp)
 
-![Dua halaman laporan digeser ke tempat lain, lalu urutan barunya disimpan](docs/video/susun-ulang.webp)
+### Drag pages into a new order
 
-### Gambar tanda tangan, lalu letakkan di halaman
+![Two pages of a report are dragged to new places, then the new order is saved](docs/video/reorder.webp)
 
-![Tanda tangan digambar dengan kursor, muncul di surat, lalu digeser ke tempatnya](docs/video/tanda-tangan.webp)
+### Draw a signature and place it on the page
 
-### Beri satu perintah untuk semua dokumen di folder
+![A signature is drawn with the cursor, appears on the letter, and is dragged into place](docs/video/signature.webp)
 
-Tulis perintahnya, periksa rencananya, lalu jalankan. Di contoh ini, empat PDF digabungkan dan dikompres.
+### Give one command for every document in a folder
 
-![Agen menyusun rencana tiga langkah dan mencentangnya satu per satu](docs/video/agen.webp)
+Write the command, check the plan, then run it. In this example, four PDFs are merged and compressed. Commands work in Indonesian and English.
 
-Video lain, termasuk mode gelap dan perpindahan halaman, ada di [galeri](docs/GALERI.md).
+![The agent makes a three-step plan and ticks off each step](docs/video/agent.webp)
 
-## Hasilnya
+More videos, including dark mode and moving between pages, are in the [gallery](docs/GALLERY.md).
 
-Gambar berikut dibuat dari berkas yang disimpan ZIKer. Semua nama dan angka di dalamnya karangan.
+## Results
 
-**Sensor** menghapus teksnya dari berkas, bukan hanya menutupinya dengan kotak hitam.
+These images were made from files saved by ZIKer. All names and numbers in them are fictional.
 
-![Surat sebelum dan sesudah nama, NIK, dan nomor telepon disensor](docs/gambar/hasil-sensor.png)
+**Redact** removes the text from the file instead of only covering it with a black box.
 
-**Tanda tangan** menyatu dengan halaman.
+![A letter before and after the name, ID number, and phone number are redacted](docs/images/result-redact.png)
 
-![Surat sebelum dan sesudah ditandatangani](docs/gambar/hasil-tanda-tangan.png)
+**Sign** makes the signature part of the page.
 
-**PDF ke Excel** mengubah tabel menjadi sel. Angkanya langsung bisa dihitung.
+![A letter before and after signing](docs/images/result-signature.png)
 
-![Halaman PDF ke Excel setelah satu tabel diambil](docs/gambar/pdf-ke-excel.png)
+**PDF to Excel** turns tables into cells, with numbers you can calculate with right away.
 
-## Semua alat
+![The PDF to Excel page after extracting one table](docs/images/pdf-to-excel.png)
 
-| Halaman PDF | Konversi | Konten |
+## All tools
+
+The name shown in the app is in italics.
+
+| PDF pages (*Halaman PDF*) | Convert (*Konversi*) | Content (*Konten*) |
 |---|---|---|
-| Gabungkan PDF | Kompres PDF | Watermark |
-| Pisahkan PDF | PDF ke gambar | Nomor halaman |
-| Putar halaman | Gambar ke PDF | Metadata |
-| Susun ulang halaman | OCR lokal | Ekstrak teks |
-| Hapus halaman | Word ke PDF | Tanda tangan |
-| Ekstrak halaman | PDF ke Word | Isi formulir |
-| Potong tepi | PDF ke Excel | Sensor permanen |
-| | Perbaiki PDF | Kunci PDF |
-| | | Buka kunci PDF |
+| Merge PDF · *Gabungkan PDF* | Compress PDF · *Kompres PDF* | Watermark · *Watermark* |
+| Split PDF · *Pisahkan PDF* | PDF to images · *PDF ke Gambar* | Page numbers · *Nomor Halaman* |
+| Rotate pages · *Putar Halaman* | Images to PDF · *Gambar ke PDF* | Metadata · *Metadata* |
+| Reorder pages · *Susun Ulang Halaman* | Local OCR · *OCR Lokal* | Extract text · *Ekstrak Teks* |
+| Delete pages · *Hapus Halaman* | Word to PDF · *Word ke PDF* | Sign · *Tanda Tangan* |
+| Extract pages · *Ekstrak Halaman* | PDF to Word · *PDF ke Word* | Fill in forms · *Isi Formulir* |
+| Crop margins · *Potong Tepi* | PDF to Excel · *PDF ke Excel* | Permanent redaction · *Sensor* |
+| | Repair PDF · *Perbaiki PDF* | Lock PDF · *Kunci PDF* |
+| | | Unlock PDF · *Buka Kunci* |
 
-Ada juga **Agen** untuk satu folder sekaligus, **Log Audit** yang mencatat operasi tanpa isi dokumen, dan **Pengaturan** untuk tampilan dan gerakan.
+There is also an **Agent** (*Agen*) for whole folders, an **Audit Log** (*Log Audit*) that records operations without document contents, and **Settings** (*Pengaturan*) for appearance and motion.
 
 <details>
-<summary><b>Yang perlu diketahui sebelum memakai</b></summary>
+<summary><b>Good to know before you start</b></summary>
 
-- **OCR** memerlukan Tesseract, yang dipasang terpisah.
-- **Word ke PDF** lebih mirip aslinya jika LibreOffice terpasang. Tanpa itu, aplikasi memakai mesin bawaan yang lebih sederhana.
-- **Potong Tepi** menyembunyikan bagian luarnya, bukan menghapusnya. Untuk menghapus isi rahasia, pakai **Sensor**.
-- **Tanda Tangan** membubuhkan gambar, bukan tanda tangan elektronik bersertifikat.
-- **PDF ke Word dan Excel** membaca susunan halaman lagi, jadi periksa hasilnya untuk tata letak yang rumit. Grafik menjadi gambar, dan hasil pindai perlu OCR dulu.
-- **Isi Formulir** hanya untuk PDF yang punya kolom isian, dan tidak menjalankan hitungan otomatis di dalam formulir. Tulisan Arab belum tersambung dengan benar.
+- **OCR** needs Tesseract, which is installed separately.
+- **Word to PDF** is closer to the original when LibreOffice is installed. Without it, the app uses a simpler built-in engine.
+- **Crop margins** hides the outer area and does not delete it. To remove confidential content, use **Redact**.
+- **Sign** adds an image, not a certified electronic signature.
+- **PDF to Word and Excel** rebuild the page layout, so check the result when the layout is complex. Charts become images, and scans need OCR first.
+- **Fill in forms** only works for PDFs that have form fields, and does not run automatic calculations inside the form. Arabic text is not joined correctly yet.
 
 </details>
 
-## Memasang aplikasi
+## Install
 
-1. Unduh `ZIKer-<versi>-setup.exe` dari [halaman rilis](https://github.com/zeroo-crypto/ziker/releases/latest), lalu jalankan. Tidak perlu hak administrator dan tidak perlu Python.
-2. Buka **ZIKer** dari Start Menu. Pintasan desktop bisa dipilih saat memasang.
+1. Download `ZIKer-<version>-setup.exe` from the [releases page](https://github.com/zeroo-crypto/ziker/releases/latest) and run it. You don't need administrator rights or Python.
+2. Open **ZIKer** from the Start menu. A desktop shortcut is optional during setup.
 
-Perlu Windows 10 versi 1809 atau lebih baru (64-bit) dan Microsoft Edge WebView2 Runtime. WebView2 sudah ada di Windows 11 dan di sebagian besar Windows 10. Jika belum ada, aplikasi memberi tahu saat dibuka.
+You need Windows 10 version 1809 or later (64-bit) and the Microsoft Edge WebView2 Runtime. WebView2 is included in Windows 11 and in most installations of Windows 10. If it is missing, the app tells you when it opens.
 
 <details>
-<summary><b>Muncul peringatan "Windows melindungi PC Anda"</b></summary>
+<summary><b>If you see "Windows protected your PC"</b></summary>
 
-Program ini belum punya tanda tangan digital, jadi SmartScreen atau antivirus bisa memperingatkan. Peringatan itu berarti penerbitnya belum dikenal, bukan berarti ada virus. Lanjutkan lewat **Info selengkapnya** lalu **Tetap jalankan** hanya jika Anda tahu dari mana berkas pemasangnya berasal. Kode SHA-256 untuk mencocokkan berkasnya ada di halaman rilis.
+The installer is not digitally signed yet, so SmartScreen or your antivirus may show a warning. The warning means the publisher is not known yet. It does not mean a virus was found. Continue with **More info** and **Run anyway** only if you know where the installer came from. The releases page has a SHA-256 code you can use to check the file.
 
 </details>
 
 <details>
-<summary><b>Mencopot, atau beralih dari ZEROo PDF Agent</b></summary>
+<summary><b>Uninstalling, or moving from ZEROo PDF Agent</b></summary>
 
-Buka **Setelan Windows > Aplikasi > Aplikasi terinstal**, lalu copot ZIKer. Anda akan ditanya apakah pengaturan dan log audit ikut dihapus. Dokumen Anda tidak pernah dihapus.
+Open **Windows Settings > Apps > Installed apps** and uninstall ZIKer. You will be asked whether to delete the settings and audit log too. Your documents are never deleted.
 
-Sebelum bernama ZIKer, aplikasi ini bernama ZEROo PDF Agent. Pemasang ZIKer mencopot versi lama itu, dan pengaturan serta log auditnya tetap dipakai.
+ZIKer used to be called ZEROo PDF Agent. The ZIKer installer removes that older version and keeps its settings and audit log.
 
 </details>
 
-## Privasi dan keamanan
+## Privacy and security
 
-- Server aplikasi hanya menerima sambungan dari komputer ini (`127.0.0.1`), dan setiap permintaan harus membawa token sesi.
-- Log audit mencatat waktu, nama alat, durasi, dan status. Isi dokumen tidak dicatat.
-- Agen meminta persetujuan sebelum memindahkan atau menghapus berkas, dan tidak pernah menimpa berkas yang sudah ada. Berkas yang dihapus masuk ke Recycle Bin.
-- Pengaturan, log, dan berkas sementara aplikasi ada di `%LOCALAPPDATA%\ZIKer\`.
+- The app's server only accepts connections from this computer (`127.0.0.1`), and every request must carry a session token.
+- The audit log records the time, tool name, duration, and status. Document contents are not recorded.
+- The agent asks before it moves or deletes files, and never overwrites an existing file. Deleted files go to the Recycle Bin.
+- Settings, logs, and the app's temporary files are kept in `%LOCALAPPDATA%\ZIKer\`.
 
-Menemukan celah keamanan? Baca [SECURITY.md](SECURITY.md).
+Found a security problem? Read [SECURITY.md](SECURITY.md).
 
-## Untuk pengembang
+## For developers
 
-Perlu Windows dan Python 3.12:
+You need Windows and Python 3.12:
 
 ```powershell
 python -m pip install -r requirements.txt
 python -m desktop.main
 ```
 
-Backend memakai FastAPI dan PyMuPDF, dan jendelanya memakai pywebview. Cara menjalankan tes, membuat pemasang, dan mengirim perubahan ada di [CONTRIBUTING.md](CONTRIBUTING.md). Dokumen rancangan ada di [docs](docs/README.md), dan riwayat versi ada di [CHANGELOG.md](CHANGELOG.md).
+The backend uses FastAPI and PyMuPDF, and the window uses pywebview. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests, build the installer, and send changes. Design documents are in [docs](docs/README.md), and the version history is in [CHANGELOG.md](CHANGELOG.md).
 
-## Lisensi
+## License
 
-Lisensi untuk kode ZIKer belum ditetapkan. PyMuPDF, mesin PDF yang dipakai ZIKer, berlisensi AGPL atau komersial. Pastikan syaratnya terpenuhi sebelum membagikan aplikasi ini kepada orang lain. Font Inter memakai [SIL Open Font License](backend/app/static/fonts/LICENSE-Inter.txt).
+ZIKer is free software under the [GNU Affero General Public License v3.0](LICENSE). You may use, change, and share it, as long as the versions you share stay under the same license and come with their source code.
+
+PyMuPDF, the PDF engine ZIKer uses, is available under the AGPL or a commercial license. The Inter font uses the [SIL Open Font License](backend/app/static/fonts/LICENSE-Inter.txt).

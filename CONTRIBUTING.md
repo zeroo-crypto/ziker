@@ -1,50 +1,54 @@
-# Berkontribusi ke ZIKer
+# Contributing to ZIKer
 
-Laporan masalah, usul, dan perbaikan diterima lewat [Issues](https://github.com/zeroo-crypto/ziker/issues) dan pull request.
+Bug reports, suggestions, and fixes are welcome through [Issues](https://github.com/zeroo-crypto/ziker/issues) and pull requests.
 
-Jangan melampirkan dokumen pribadi. Buat PDF contoh dengan isi karangan jika masalahnya perlu ditunjukkan.
+Do not attach private documents. If you need to show a problem, make a sample PDF with fictional content.
 
-## Menyiapkan
+By contributing, you agree that your changes are shared under the project's license, the [AGPL-3.0](LICENSE).
 
-Perlu Windows dan Python 3.12:
+## Setup
+
+You need Windows and Python 3.12:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-| Perintah | Guna |
+| Command | What it does |
 |---|---|
-| `python -m desktop.main` | Membuka aplikasi desktop dari kode sumber |
-| `python run.py` | Membuka versi web di `http://localhost:8765` |
-| `python run.py restart` | Memulai ulang server versi web |
-| `python run.py test` | Menjalankan semua tes |
+| `python -m desktop.main` | Opens the desktop app from source |
+| `python run.py` | Opens the web version at `http://localhost:8765` |
+| `python run.py restart` | Restarts the web version's server |
+| `python run.py test` | Runs all tests |
 
-Jika folder proyek ada di `PATH`, perintah pendek `pdf agent`, `pdf restart`, dan `pdf agent test` juga bisa dipakai.
+If the project folder is on your `PATH`, the short commands `pdf agent`, `pdf restart`, and `pdf agent test` also work.
 
-## Susunan folder
+## Folder layout
 
-| Folder | Isi |
+| Folder | Contents |
 |---|---|
-| `backend/app` | Mesin PDF, agen, API, dan tampilan (`static`) |
-| `backend/tests` | Semua tes |
-| `desktop` | Jendela Windows dan penghubungnya ke halaman |
-| `packaging` | Pembuat program dan pemasang |
-| `design` | Berkas desain |
-| `docs` | Dokumen, gambar, dan video |
+| `backend/app` | PDF engine, agent, API, and interface (`static`) |
+| `backend/tests` | All tests |
+| `desktop` | The Windows window and its bridge to the page |
+| `packaging` | Builds the program and the installer |
+| `design` | Design files |
+| `docs` | Documents, images, and videos |
 
-## Sebelum mengirim perubahan
+## Before you send a change
 
-1. Jalankan `python run.py test` dan pastikan semuanya lolos.
-2. Baca [keputusan arsitektur](docs/DECISIONS.md). Aplikasi harus tetap bekerja tanpa internet, dan log tidak boleh memuat isi dokumen.
-3. Tulis durasi dan kurva animasi hanya di `motion.css`, sesuai [spesifikasi animasi](docs/MOTION_SPEC.md).
-4. Periksa `git status`. Jangan mengunggah dokumen pribadi, kunci, token, atau log.
+1. Run `python run.py test` and make sure everything passes.
+2. Read the [architecture decisions](docs/DECISIONS.md). The app must keep working offline, and logs must not contain document contents.
+3. Write animation durations and curves only in `motion.css`, following the [motion specification](docs/MOTION_SPEC.md).
+4. Check `git status`. Do not upload private documents, keys, tokens, or logs.
 
-## Membuat pemasang
+The app's interface and messages are in Indonesian. Keep new interface text in the same language.
 
-Perlu [Inno Setup 6](https://jrsoftware.org/isinfo.php). Skrip ini memasang PyInstaller dan pustaka lain, dengan versi di `packaging/versions.txt`, di `build\venv` saja, jadi memerlukan internet saat pertama kali dijalankan:
+## Building the installer
+
+You need [Inno Setup 6](https://jrsoftware.org/isinfo.php). The script installs PyInstaller and the other libraries, at the versions in `packaging/versions.txt`, into `build\venv` only, so it needs an internet connection the first time it runs:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-Hasilnya ada di folder `dist`. Nomor versi diambil dari `VERSION` di `backend/app/core/config.py`.
+The result is in the `dist` folder. The version number comes from `VERSION` in `backend/app/core/config.py`.

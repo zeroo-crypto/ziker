@@ -1,12 +1,12 @@
 # ZIKer - Agent Directives & Long-Term Memory
 
-## 🧠 Pusat Otak & Memori di Obsidian Vault
-- **Vault Root**: lihat `AGENTS.local.md` (hanya ada di komputer pengguna, tidak diunggah)
-- **Arsip Percakapan Proyek**: `01 - Conversations\`
+## 🧠 Knowledge and memory in the Obsidian Vault
+- **Vault Root**: see `AGENTS.local.md` (exists only on the user's computer, not uploaded)
+- **Project conversation archive**: `01 - Conversations\`
 - **Master Memory Index**: `[[Antigravity Master Memory Index (MOC)]]`
-- **Hub Multi-AI**: `[[00 - Dashboard/AI Ecosystem & Multi-Model Hub|AI Ecosystem Hub]]`
+- **Multi-AI hub**: `[[00 - Dashboard/AI Ecosystem & Multi-Model Hub|AI Ecosystem Hub]]`
 
-## 🛡️ Aturan Anti-Amnesia untuk AI (Codex GPT, Antigravity, OpenCode)
-1. **Wajib Baca Riwayat**: Sebelum mengubah logika atau melakukan refactoring pada proyek ZIKer (dulu bernama `pdf agent`), periksa riwayat percakapan dan dokumen teknis terkait di Obsidian Vault.
-2. **Kepatuhan Aturan**: Aturan dan kesepakatan teknis yang telah dibuat antara pengguna dan AI di sesi terdahulu tersimpan di Obsidian dan harus dihormati.
-3. **Penyimpanan State**: Seluruh keputusan arsitektur baru akan otomatis dicatat dan disinkronkan ke Obsidian Vault oleh Universal Auto-Sync Daemon.
+## 🛡️ Anti-amnesia rules for AI (Codex GPT, Antigravity, OpenCode)
+1. **Always read the history**: Before changing logic or refactoring the ZIKer project (formerly named `pdf agent`), check the conversation history and related technical documents in the Obsidian Vault.
+2. **Follow the rules**: Technical rules and agreements made between the user and AI in earlier sessions are stored in Obsidian and must be respected.
+3. **Saving state**: All new architecture decisions are recorded and synced to the Obsidian Vault automatically by the Universal Auto-Sync Daemon.

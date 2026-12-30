@@ -1,11 +1,11 @@
 # ZIKer - Claude Code Directives & Long-Term Memory
 
-## 🧠 Pusat Otak & Memori di Obsidian Vault
-- **Vault Root**: lihat `AGENTS.local.md` (hanya ada di komputer pengguna, tidak diunggah)
-- **Arsip Percakapan**: `01 - Conversations\`
+## 🧠 Knowledge and memory in the Obsidian Vault
+- **Vault Root**: see `AGENTS.local.md` (exists only on the user's computer, not uploaded)
+- **Conversation archive**: `01 - Conversations\`
 - **Master Memory Index**: `[[Antigravity Master Memory Index (MOC)]]`
 
-## 📌 Panduan Khusus Claude Code
-1. Baca konteks arsitektur dan riwayat percakapan proyek ZIKer (dulu bernama `pdf agent`) di Obsidian Vault sebelum mulai bekerja.
-2. Jangan merusak atau menduplikasi fungsi yang sudah disepakati di sesi sebelumnya.
-3. Pertahankan standar kode yang konsisten dan jangan mengabaikan aturan yang telah disepakati bersama pengguna.
+## 📌 Guidelines for Claude Code
+1. Read the architecture context and conversation history of the ZIKer project (formerly named `pdf agent`) in the Obsidian Vault before starting work.
+2. Do not break or duplicate functions that were agreed on in earlier sessions.
+3. Keep code standards consistent and do not ignore rules agreed on with the user.

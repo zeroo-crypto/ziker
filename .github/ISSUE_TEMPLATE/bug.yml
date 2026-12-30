@@ -1,0 +1,27 @@
+name: Report a problem
+description: Something failed or the result is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach private documents. Use a sample PDF with fictional content.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the steps, the result you expected, and the result you got.
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Tool or page
+      placeholder: "example: Compress PDF"
+  - type: input
+    id: version
+    attributes:
+      label: ZIKer and Windows versions
+      description: The ZIKer version is shown in the app under Pengaturan > Tentang (Settings > About).
+      placeholder: "example: ZIKer 0.1.0, Windows 11"
+    validations:
+      required: true

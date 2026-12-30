@@ -107,4 +107,5 @@ def test_every_code_of_the_spec_has_a_result():
     codes = re.findall(r"^\| ([A-Z]\d+) \|", listed, re.M)
     assert len(codes) == len(set(codes)) == 136
     assert re.findall(r"^\| ([A-Z]\d+) \|", results, re.M) == codes
-    assert not re.search(r"\| (?:Baru|Ubah|Ada)\b[^|]*\|$", listed, re.M)
+    statuses = re.findall(r"^\| [A-Z]\d+ \|.*\| ([^|]+) \|$", listed, re.M)
+    assert len(statuses) == len(codes) and all(re.match(r"Done$|Adjusted$|Not applicable", status) for status in statuses)

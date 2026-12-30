@@ -1,15 +1,15 @@
-# Keamanan
+# Security
 
-## Melaporkan celah
+## Reporting a vulnerability
 
-Jangan menulis rincian celah di Issues. Pakai **Security > Report a vulnerability** di halaman repo ini jika tombolnya tersedia. Jika tidak, buka issue yang hanya meminta jalur kontak pribadi, tanpa rinciannya.
+Do not describe the vulnerability in Issues. Use **Security > Report a vulnerability** on this repository's page if the button is available. If it is not, open an issue that only asks for a private way to get in touch, without the details.
 
-Sertakan versi ZIKer (ada di **Pengaturan > Tentang**), langkah untuk mengulanginya, dan akibatnya. Jangan melampirkan dokumen pribadi.
+Include your ZIKer version (shown in the app under **Pengaturan > Tentang**, which means Settings > About), the steps to reproduce the problem, and its impact. Do not attach private documents.
 
-## Versi yang didukung
+## Supported versions
 
-Perbaikan dibuat untuk rilis terbaru.
+Fixes are made for the latest release.
 
-## Batas keamanan aplikasi
+## The app's security boundaries
 
-Aturan jaringan, log, dan akses berkas dijelaskan di [docs/PRIVACY.md](docs/PRIVACY.md).
+The rules for the network, logs, and file access are explained in [docs/PRIVACY.md](docs/PRIVACY.md).
